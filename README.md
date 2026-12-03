@@ -1,0 +1,147 @@
+# TaquiLab Touch 0.6.1 PWA
+
+Editor de taquigramas de Scolástico para dedo, mouse e caneta. Mantém o editor da versão 0.6, com referências vetorizadas, desenho e borracha, desfazer/refazer, guias, navegação, variações contextuais e exportação de SVG, PNG e JSON.
+
+A biblioteca contém 771 referências: páginas 49, 62 e 79 com 169 células cada; páginas 92 e 93 com 132 cada. Os desenhos pessoais são importados e armazenados somente no dispositivo. O pacote público não contém projetos pessoais nem o backup de 389 projetos.
+
+## Estrutura
+
+| Caminho | Conteúdo |
+| --- | --- |
+| `public/index.html` e `styles.css` | Interface existente e ajustes de tela |
+| `public/app.js` | Editor, traços, guias, navegação e importação/exportação |
+| `public/library.js` | As 771 referências originais, sem desenhos pessoais |
+| `public/storage.js` | Persistência, verificação e cópias de segurança locais |
+| `public/pwa.js` e `sw.js` | Instalação, cache offline e atualização segura |
+| `public/manifest.webmanifest` e ícones | Metadados de instalação |
+| `scripts/validate.py` e `build.py` | Validação e pacote público com lista de arquivos permitidos |
+| `scripts/publicar.sh` | Publicação pelo Git e GitHub CLI |
+| `tests/` | Validação estática, funções JavaScript e testes com Playwright |
+| `.github/workflows/deploy.yml` | Validação, implantação e conferência da URL publicada |
+
+## Executar localmente
+
+Requer Python 3. A aplicação não usa CDN, compilação ou bibliotecas externas em produção.
+
+```bash
+cd /caminho/taquilab-touch
+python3 -m http.server 8767 --bind 127.0.0.1 --directory public
+```
+
+Abra `http://localhost:8767/`. Use sempre o mesmo endereço para reencontrar os dados: `localhost`, `127.0.0.1`, portas e domínios diferentes representam origens diferentes. O IndexedDB é isolado por origem. Não use um arquivo `file://` para validar instalação ou modo offline.
+
+Para servir no celular, use a URL HTTPS publicada. O servidor acima aceita apenas conexões do próprio computador.
+
+## Instalar no iPhone
+
+1. Abra a URL HTTPS do aplicativo no Safari.
+2. Aguarde a indicação “Recursos disponíveis offline”.
+3. Toque em Compartilhar → Adicionar à Tela de Início e confirme.
+4. Abra o aplicativo pelo ícone e importe seu backup nessa instalação.
+5. Confira a quantidade de projetos e teste a reabertura em modo avião.
+
+O armazenamento do Safari e o de uma instalação na Tela de Início podem variar conforme a versão do iOS. Confira os dados na instalação que será usada e mantenha o JSON externo antes de mudar de modo, origem ou aparelho.
+
+## Instalar no Android e computador
+
+No Android, abra a URL no Chrome, espere o cache e use o menu → Instalar aplicativo ou Adicionar à tela inicial. No computador, use a opção de instalação do Chrome/Edge quando disponível. Importe o backup localmente e confira os dados antes de continuar o redesenho.
+
+## Importar e exportar
+
+1. Guarde uma cópia do JSON fora do repositório e fora do navegador.
+2. No aplicativo, escolha **Importar JSON** e selecione o arquivo local.
+3. Confira a quantidade apresentada. A importação é validada antes de qualquer alteração e cria uma cópia de segurança no aparelho.
+4. Se houver IDs existentes, a segunda confirmação oferece duas opções: **OK** substitui os registros pelo arquivo; **Cancelar** mantém as edições atuais e importa apenas os ausentes.
+5. Confira o total na biblioteca, abra o desenho desejado e use **Próxima** ou **Próxima sem registro**.
+
+O backup fornecido para esta preparação possui 389 projetos. A importação conserva IDs, metadados, anotações, pontos brutos e suavizados, pressão, espessura, transformações, guias e datas originais. Não há suavização automática de traços importados. Abrir uma célula sem editá-la não cria um registro salvo.
+
+Use **Backup completo** para exportar todos os projetos. **JSON deste gesto** exporta o projeto aberto. SVG e PNG servem para visualizar/compartilhar; o JSON mantém os recursos necessários para continuar editando. A interface pode usar a folha de compartilhamento do aparelho; confira se o arquivo foi efetivamente salvo.
+
+## Persistência e recuperação
+
+O banco de projetos continua sendo `taquilab-touch-0.1`, versão 1, store `projects`. Não há migração destrutiva. O banco auxiliar `taquilab-touch-safety-v1` mantém configurações e cópias anteriores a importações e atualizações. Nenhum dado de Notas ou Finanças é lido ou alterado.
+
+Cada gravação aguarda a conclusão da transação e confere o conteúdo lido de volta. Se houver erro, a edição permanece na memória; a navegação e a atualização são interrompidas até a gravação funcionar. Use **Backup completo** para resgatar também a edição pendente. Não feche o aplicativo durante esse erro.
+
+Para recuperar:
+
+1. Se o aplicativo abre, exporte o estado atual antes de qualquer restauração.
+2. Use **Recuperar cópia de segurança** para baixar a cópia local mais recente anterior a uma operação crítica.
+3. Importe o JSON recuperado. Substitua IDs existentes somente quando desejar restaurar os valores daquele arquivo.
+4. Se a cópia local não estiver disponível, importe um backup externo preservado.
+5. Se o navegador não consegue abrir o IndexedDB, mantenha o perfil e o armazenamento intactos para diagnóstico. Não limpe os dados do site, não desinstale para tentar corrigir e não remova bancos manualmente.
+
+As cópias locais compartilham os limites de armazenamento do navegador. Elas não substituem um JSON externo. O botão **Proteger armazenamento** solicita persistência quando a API é suportada; o navegador decide se concede. Não há sincronização automática entre dispositivos.
+
+Dados do antigo fallback localStorage são copiados somente quando ausentes no IndexedDB, depois de uma cópia de segurança verificada. A origem antiga permanece intacta. Arquivos inválidos ou falhas de armazenamento interrompem a cópia.
+
+## Atualizar o aplicativo instalado
+
+O aplicativo verifica atualizações ao voltar para a tela, recuperar a conexão e periodicamente. Quando uma nova versão termina de entrar no cache, apresenta **Salvar e atualizar**.
+
+1. Termine o gesto e toque em **Salvar e atualizar**.
+2. O editor conclui e verifica a gravação, cria uma cópia de segurança e registra o projeto aberto.
+3. Feche outras janelas do TaquiLab se o aviso solicitar; depois tente novamente.
+4. O Service Worker ativa a versão nova e a interface recarrega no projeto anterior.
+
+O Service Worker não abre nem remove IndexedDB. Limpa somente caches antigos que pertencem ao mesmo aplicativo e escopo. O pacote não possui um backup inicial capaz de sobrescrever edições futuras. O código é servido pelo cache da versão ativa para evitar misturar arquivos de versões diferentes.
+
+## Testes
+
+Validação sem dependências externas:
+
+```bash
+python3 scripts/validate.py
+python3 -m unittest discover -s tests -p test_static.py -v
+python3 -m unittest discover -s tests -p test_javascript.py -v
+```
+
+A sintaxe JavaScript usa Node.js, se disponível, ou JavaScriptCore/WebKit. Os testes de funções com JavaScriptCore usam persistência simulada e não substituem testes reais de IndexedDB, Service Worker ou Safari.
+
+Para testar os fluxos completos:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-test.txt
+.venv/bin/python -m playwright install --with-deps chromium webkit
+.venv/bin/python -m unittest discover -s tests -v
+```
+
+Os testes criam servidor e perfis temporários. Por padrão usam 389 projetos sintéticos; nunca utilizam o perfil real do navegador. Para conferir seu backup privado, defina `TAQUILAB_TEST_BACKUP` com o caminho externo do JSON. `TAQUILAB_ORIGINAL_HTML` permite comparar o backup e a biblioteca com o HTML original. Os dados privados não são copiados para o projeto nem enviados ao CI.
+
+Os cenários cobrem desktop/Chromium, iPhone/WebKit e Android/Chromium; importação, conferência integral, abertura de FE/VE → EI, próxima célula, coordenadas e orientação, traço, borracha, histórico, falha de gravação, reabertura do perfil, exportação/reimportação, offline e atualização em uma cópia temporária do site.
+
+## Publicar no GitHub Pages
+
+Requer Git, GitHub CLI autenticado e os testes completos aprovados. Autentique com `gh auth login` somente se necessário; não coloque tokens em arquivos do projeto.
+
+```bash
+./scripts/publicar.sh
+```
+
+Sem argumento, usa `CONTA_AUTENTICADA/taquilab-touch`. Para reutilizar outro repositório adequado, passe `OWNER/REPO` como único argumento. Se houver histórico remoto não integrado, o script para sem forçar push ou substituir commits.
+
+O script valida os arquivos, executa os testes, cria o ZIP público, prepara o commit, reutiliza ou cria o repositório, envia `main`, configura Pages com `build_type=workflow`, aciona e acompanha Actions, abre a URL publicada em navegador e cria a release. A lista permitida de arquivos de produção impede incluir backups no artefato.
+
+O workflow também executa ao enviar commits para `main` e aceita execução manual. Tem permissões de escrita em Pages e emissão de identidade apenas no job de implantação; o código é lido com `contents: read`. Depois de implantar, abre a URL e testa a reabertura offline em um perfil limpo.
+
+## Futuras versões
+
+1. Exporte um backup do aplicativo em uso e guarde-o privadamente.
+2. Edite o código preservando o nome e a estrutura do banco existente.
+3. Execute `python3 scripts/version.py 0.6.2` com o novo número.
+4. Registre a mudança no CHANGELOG e atualize o README e a validação. Use um número novo sempre que alterar os arquivos distribuídos.
+5. Execute os testes completos e `./scripts/publicar.sh`.
+6. Confira Actions, a URL e a versão. Na instalação existente, use o aviso **Salvar e atualizar**.
+
+Não altere domínio ou caminho de uma instalação existente sem exportar e importar o backup no novo endereço. Não publique o ZIP original da versão 0.6: ele contém desenhos pessoais incorporados.
+
+## Limitações conhecidas
+
+- A situação efetivamente validada nesta entrega está em `VALIDACAO.md`. Preparar testes ou workflow não significa que eles já foram executados no navegador ou no GitHub.
+- Emulação de iPhone/WebKit não substitui instalação e teste em um iPhone físico. O mesmo vale para Android e canetas ativas reais.
+- O navegador pode negar persistência, impor quota ou remover dados em determinadas situações. Mantenha backups externos, especialmente antes de trocar aparelho ou limpar armazenamento.
+- Não é possível garantir a gravação de um gesto ainda em andamento se o sistema encerrar abruptamente o processo. Gestos concluídos são enviados imediatamente para persistência, e o editor tenta concluir a gravação ao ir para segundo plano.
+- Em navegadores com Web Locks, uma segunda janela abre sem edição para evitar gravações concorrentes. Em versões antigas sem essa API, use uma única janela por vez.
+- Alterações futuras de esquema devem manter cópia verificada e migração explícita. Esta versão mantém o formato `taquilab.touch.project.v1`.

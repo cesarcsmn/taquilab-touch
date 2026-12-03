@@ -1,0 +1,17 @@
+privado/
+original-*/
+dist/
+test-results/
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+*.zip
+*backup*.json
+*recuperacao*.json
+*.db
+*.sqlite*
+.env*
+*.pem
+*.key
+auth/

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5" />
+<meta name="theme-color" content="#153b43" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="TaquiLab Touch" />
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./apple-touch-icon.png">
+
+
+
+<meta name="mobile-web-app-capable" content="yes">
+<title>TaquiLab Touch 0.6.1 · PWA</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header class="top">
+ <div class="logo"><div class="logo-mark" aria-hidden="true">✒</div><div><strong>TaquiLab Touch</strong><small>Scolástico · editor de gestos v0.6.1</small></div></div>
+ <div class="top-actions"><button id="libOpen" type="button">Biblioteca</button><button id="newDrawing" type="button" class="prominent">+ Novo</button><button id="importJson" type="button" class="hide-mobile">Importar JSON</button><input class="screen-reader" type="file" accept=".json,application/json" id="jsonFile" /></div>
+</header>
+<div class="layout">
+ <aside class="sidebar panel" id="library">
+  <div class="sidebar-head"><strong>Biblioteca de ligações</strong><p>771 sinais das cinco tabelas de Scolástico. Selecione um para corrigir ou desenhe um novo.</p></div>
+  <div class="library-controls">
+    <label class="screen-reader" for="search">Buscar sinais</label><input type="search" id="search" placeholder="Buscar sinal ou ligação..." autocomplete="off" />
+    <label class="screen-reader" for="tableFilter">Filtrar por tabela</label>
+    <select id="tableFilter"><option value="all">Todas as tabelas</option><option value="p49">Página 49 · 1ª tabela</option><option value="p62">Página 62</option><option value="p79">Página 79</option><option value="p92">Página 92</option><option value="p93">Página 93</option><option value="edited">Com registros salvos</option><option value="pending">Sem registro salvo</option><option value="mine">Meus taquigramas</option></select>
+    <div id="libCount" class="lib-count">Carregando...</div>
+  </div>
+  <div id="libraryList" class="library-list" aria-label="Células da tabela"></div>
+  <button id="loadMore" class="more-button" type="button" hidden>Mostrar mais células</button>
+ </aside>
+ <main class="editor panel">
+  <div class="editor-header">
+    <div class="editor-toprow"><div><span class="eyebrow">Editor de gesto · original preservado</span><h1 id="artName">Carregando...</h1><p id="artSource" class="subtitle">Biblioteca Scolástico</p><span class="tag" id="originTag">Vetor automático</span></div>
+    <div class="reference-bar"><img id="reference" alt="Recorte original do livro"/><p id="referenceMessage">Referência da tabela</p></div></div>
+  </div>
+
+<details class="context-panel" id="contextPanel">
+ <summary>Variações conforme o próximo sinal</summary>
+ <div class="context-body">
+  <p>Crie várias formas do mesmo prefixo para cada continuação. Edite cada forma no Touch e escolha uma como padrão daquele contexto.</p>
+  <div class="context-row">
+   <label>Prefixo fonético<input id="cxPrefix" placeholder="Ex.: S O" autocomplete="off" spellcheck="false"></label>
+   <label>Próximo sinal<select id="cxNext"></select></label>
+  </div>
+  <div id="cxMatrix" class="context-next"></div>
+  <div class="context-row">
+   <label>Versões deste encontro<select id="cxVariants"></select></label>
+   <label>Nome da nova versão<input id="cxVariantName" placeholder="Ex.: O superior"></label>
+  </div>
+  <div class="context-actions">
+   <button id="cxCreate" class="main" type="button">+ Criar variação</button>
+   <button id="cxOpen" type="button">Abrir versão</button>
+   <button id="cxDefault" type="button">Definir como padrão</button>
+  </div>
+  <div class="context-actions">
+   <button id="cxContinue" type="button">Continuar a sequência →</button>
+   <button id="cxSO" type="button">Carregar S→O da tabela</button>
+   <button id="cxFromActive" type="button">Usar desenho atual como base</button>
+  </div>
+  <div class="context-hint" id="cxHint">Selecione o próximo sinal. Uma versão é um projeto independente; o original permanece intacto.</div>
+ </div>
+</details>
+  <section class="tools" aria-label="Ferramentas de desenho">
+   <div class="tool-group"><button type="button" class="tool active" data-tool="pen">✏ Desenhar</button><button type="button" class="tool danger" data-tool="erase">◌ Apagar</button><button type="button" class="tool" data-tool="hand">✋ Navegar</button><button type="button" class="tool" data-tool="move">↔ Mover sinal</button></div>
+   <div class="line"></div>
+   <div class="tool-group"><button class="smallbtn" id="undo" type="button" disabled>↶ Desfazer</button><button class="smallbtn" id="redo" type="button" disabled>↷ Refazer</button></div>
+   <div class="line"></div>
+   <div class="tool-group"><label class="brush" for="penWidth">Ponta <input id="penWidth" type="range" min="1" max="22" value="4" step="1"/><output id="penWidthLabel">4</output></label><label class="brush" for="eraserWidth">Borracha <input id="eraserWidth" type="range" min="5" max="60" value="19"/><output id="eraserWidthLabel">19</output></label></div>
+   <div class="tool-group"><label class="checkbox" title="Canetas ativas podem informar pressão; canetas capacitivas comuns funcionam como toque"><input id="pressure" type="checkbox"/> Pressão</label><label class="checkbox" title="Não ative se a sua caneta touch funciona como toque do dedo"><input id="penOnly" type="checkbox"/> Só caneta ativa</label></div>
+   <button id="showFocus" class="smallbtn" type="button">⛶ Ampliar tela</button>
+  </section>
+  <div class="paper-wrap"><div class="paper" id="paper"><canvas id="drawCanvas" aria-label="Área para desenhar taquigramas com dedo ou caneta touch"></canvas><span class="canvas-label" id="canvasTool">Desenhar</span></div></div>
+  <div class="hint">Desenhe com o dedo ou caneta touch. <strong>Apagar</strong> remove trechos do desenho original ou dos seus novos traços. Use <strong>Navegar</strong> para mover a tela ampliada. A referência do livro fica preservada.</div>
+  <section class="controls" aria-label="Opções do vetor">
+<div class="controlrow"><button id="prevCell" type="button" class="pill">← Anterior</button><button id="nextCell" type="button" class="pill primary">Próxima →</button><button id="nextPending" type="button" class="pill">Próxima sem registro</button></div>
+<details class="guide-options"><summary>Referência guiada e suavização</summary>
+<div class="controlrow"><label class="checkbox"><input id="guideVisible" type="checkbox"> Mostrar guia</label><label class="checkbox"><input id="guideTrim" type="checkbox"> Usar vetor da referência</label><label>Opacidade <input id="guideOpacity" type="range" min="0" max="1" step=".01"></label></div>
+<div class="controlrow"><label>Rotação <input id="guideRotation" type="range" min="-360" max="360" step="1"></label><label>Escala <input id="guideScale" type="range" min=".25" max="12" step=".05"></label></div>
+<div class="controlrow"><label>X <input id="guideX" type="range" min="0" max="600" step="1"></label><label>Y <input id="guideY" type="range" min="0" max="440" step="1"></label><label class="checkbox"><input id="guideFlipX" type="checkbox"> Espelhar X</label><label class="checkbox"><input id="guideFlipY" type="checkbox"> Espelhar Y</label><button class="pill" id="guideReset">Centralizar guia</button></div>
+<div class="controlrow"><label>Suavização <input id="smoothing" type="range" min="0" max="100" step="1"><output id="smoothingLabel">65%</output></label></div></details>
+   <div class="controlrow"><label>Zoom</label><button id="zoomOut" type="button" class="pill">−</button><span id="zoomValue" class="tag">100%</span><button id="zoomIn" type="button" class="pill">+</button><button id="zoomReset" type="button" class="pill">Centralizar</button><label class="checkbox"><input id="ghost" type="checkbox" /> Original ao fundo</label></div>
+   <div class="controlrow"><label>Transformar o vetor</label><button type="button" class="pill" data-transform="rotleft">↶ Girar 15°</button><button type="button" class="pill" data-transform="rotright">↷ Girar 15°</button><button type="button" class="pill" data-transform="smaller">− Tamanho</button><button type="button" class="pill" data-transform="larger">+ Tamanho</button><button id="toggleBase" type="button" class="pill">Mostrar/ocultar base</button></div>
+   <div class="controlrow"><button type="button" class="pill" id="rename">Nome e observações</button><button id="resetOriginal" type="button" class="pill">Restaurar original</button><button id="clearAll" type="button" class="pill danger">Limpar desenho</button></div>
+  </section>
+  <div class="exportrow"><button id="exportSvg" type="button" class="primary">Exportar SVG</button><button id="exportPng" type="button">Exportar imagem</button><button id="exportJson" type="button">JSON deste gesto</button><button id="exportAll" type="button">Backup completo</button><button id="importJsonBottom" type="button">Importar JSON</button><button id="recoverBackup" type="button">Recuperar cópia de segurança</button><button id="persistentStorage" type="button">Proteger armazenamento</button></div>
+  <div id="updateNotice" class="update-notice" role="status" hidden>Nova versão pronta. <button id="applyUpdate" type="button">Salvar e atualizar</button></div>
+   <p class="statusbar" role="status" aria-live="polite" id="status">Iniciando editor...</p>
+  <p id="installHelp">Instale pelo menu do navegador: Safari → Compartilhar → Adicionar à Tela de Início; Android → Instalar aplicativo.</p><p class="bottom-note"><span id="saveLabel">Inicializando</span> · Os ajustes não alteram os originais. Exporte um backup JSON regularmente, especialmente antes de trocar de dispositivo.</p>
+ </main>
+</div>
+<div class="modal-shade" id="editModal" role="dialog" aria-modal="true" aria-label="Editar informações do desenho"><div class="modal"><h2>Informações do taquigrama</h2><p>Este texto será exportado com suas calibrações.</p><label for="nameEdit">Nome<input id="nameEdit" maxlength="140" placeholder="Nome do taquigrama"/></label><label for="notesEdit">Observações da ligação<textarea id="notesEdit" rows="4" placeholder="Anote diferenças de Scolástico, direção do gesto e posição na pauta"></textarea></label><div class="modal-actions"><button id="cancelEdit" type="button">Cancelar</button><button id="saveEdit" class="primary" type="button">Salvar</button></div></div></div>
+
+<script src="./version.js"></script>
+<script src="./library.js"></script>
+<script src="./storage.js"></script>
+<script src="./pwa.js"></script>
+<script src="./app.js"></script>
+</body></html>
