@@ -1,6 +1,6 @@
 'use strict';
 
-const SW_VERSION = '0.6.1';
+const SW_VERSION = '0.6.2';
 const CACHE_PREFIX = 'taquilab-touch:' + self.registration.scope + ':';
 const CACHE = CACHE_PREFIX + SW_VERSION;
 const ASSETS = [

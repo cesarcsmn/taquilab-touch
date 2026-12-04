@@ -12,12 +12,12 @@
 
 
 <meta name="mobile-web-app-capable" content="yes">
-<title>TaquiLab Touch 0.6.1 · PWA</title>
+<title>TaquiLab Touch 0.6.2 · PWA</title>
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
 <header class="top">
- <div class="logo"><div class="logo-mark" aria-hidden="true">✒</div><div><strong>TaquiLab Touch</strong><small>Scolástico · editor de gestos v0.6.1</small></div></div>
+ <div class="logo"><div class="logo-mark" aria-hidden="true">✒</div><div><strong>TaquiLab Touch</strong><small>Scolástico · editor de gestos v0.6.2</small></div></div>
  <div class="top-actions"><button id="libOpen" type="button">Biblioteca</button><button id="newDrawing" type="button" class="prominent">+ Novo</button><button id="importJson" type="button" class="hide-mobile">Importar JSON</button><input class="screen-reader" type="file" accept=".json,application/json" id="jsonFile" /></div>
 </header>
 <div class="layout">
@@ -65,7 +65,7 @@
  </div>
 </details>
   <section class="tools" aria-label="Ferramentas de desenho">
-   <div class="tool-group"><button type="button" class="tool active" data-tool="pen">✏ Desenhar</button><button type="button" class="tool danger" data-tool="erase">◌ Apagar</button><button type="button" class="tool" data-tool="hand">✋ Navegar</button><button type="button" class="tool" data-tool="move">↔ Mover sinal</button></div>
+   <div class="tool-group"><button type="button" class="tool active" data-tool="pen">✏ Desenhar</button><button type="button" class="tool danger" data-tool="erase">◌ Apagar</button><button type="button" class="tool" data-tool="hand">✋ Navegar</button><button type="button" class="tool" data-tool="guide">↔ Mover referência</button></div>
    <div class="line"></div>
    <div class="tool-group"><button class="smallbtn" id="undo" type="button" disabled>↶ Desfazer</button><button class="smallbtn" id="redo" type="button" disabled>↷ Refazer</button></div>
    <div class="line"></div>
@@ -74,17 +74,18 @@
    <button id="showFocus" class="smallbtn" type="button">⛶ Ampliar tela</button>
   </section>
   <div class="paper-wrap"><div class="paper" id="paper"><canvas id="drawCanvas" aria-label="Área para desenhar taquigramas com dedo ou caneta touch"></canvas><span class="canvas-label" id="canvasTool">Desenhar</span></div></div>
-  <div class="hint">Desenhe com o dedo ou caneta touch. <strong>Apagar</strong> remove trechos do desenho original ou dos seus novos traços. Use <strong>Navegar</strong> para mover a tela ampliada. A referência do livro fica preservada.</div>
-  <section class="controls" aria-label="Opções do vetor">
+  <div class="hint">Redesenhe sobre o recorte original do PDF, exibido em azul. <strong>Apagar</strong> atua no desenho editável; a referência é preservada. Use <strong>Mover referência</strong> para alinhar a foto e <strong>Navegar</strong> para mover a tela ampliada.</div>
+  <section class="controls" aria-label="Referência do PDF e opções do desenho">
 <div class="controlrow"><button id="prevCell" type="button" class="pill">← Anterior</button><button id="nextCell" type="button" class="pill primary">Próxima →</button><button id="nextPending" type="button" class="pill">Próxima sem registro</button></div>
 <details class="guide-options"><summary>Referência guiada e suavização</summary>
-<div class="controlrow"><label class="checkbox"><input id="guideVisible" type="checkbox"> Mostrar guia</label><label class="checkbox"><input id="guideTrim" type="checkbox"> Usar vetor da referência</label><label>Opacidade <input id="guideOpacity" type="range" min="0" max="1" step=".01"></label></div>
-<div class="controlrow"><label>Rotação <input id="guideRotation" type="range" min="-360" max="360" step="1"></label><label>Escala <input id="guideScale" type="range" min=".25" max="12" step=".05"></label></div>
+<div class="controlrow"><label class="checkbox"><input id="guideVisible" type="checkbox"> Mostrar referência do PDF</label><label class="checkbox"><input id="guideTrim" type="checkbox"> Remover bordas do recorte</label><label>Opacidade <input id="guideOpacity" type="range" min=".05" max="1" step=".01"></label></div>
+<div class="controlrow"><label>Rotação <input id="guideRotation" type="range" min="-360" max="360" step="1"></label><label>Escala <input id="guideScale" type="range" min=".2" max="25" step=".0001"></label></div>
+<div class="controlrow"><button type="button" class="pill" data-guide="rotleft">Foto ↶ 90°</button><button type="button" class="pill" data-guide="rotright">Foto ↷ 90°</button><button type="button" class="pill" data-guide="fineleft">↶ 5°</button><button type="button" class="pill" data-guide="fineright">↷ 5°</button><button type="button" class="pill" data-guide="smaller">− Foto</button><button type="button" class="pill" data-guide="larger">+ Foto</button></div>
 <div class="controlrow"><label>X <input id="guideX" type="range" min="0" max="600" step="1"></label><label>Y <input id="guideY" type="range" min="0" max="440" step="1"></label><label class="checkbox"><input id="guideFlipX" type="checkbox"> Espelhar X</label><label class="checkbox"><input id="guideFlipY" type="checkbox"> Espelhar Y</label><button class="pill" id="guideReset">Centralizar guia</button></div>
 <div class="controlrow"><label>Suavização <input id="smoothing" type="range" min="0" max="100" step="1"><output id="smoothingLabel">65%</output></label></div></details>
-   <div class="controlrow"><label>Zoom</label><button id="zoomOut" type="button" class="pill">−</button><span id="zoomValue" class="tag">100%</span><button id="zoomIn" type="button" class="pill">+</button><button id="zoomReset" type="button" class="pill">Centralizar</button><label class="checkbox"><input id="ghost" type="checkbox" /> Original ao fundo</label></div>
-   <div class="controlrow"><label>Transformar o vetor</label><button type="button" class="pill" data-transform="rotleft">↶ Girar 15°</button><button type="button" class="pill" data-transform="rotright">↷ Girar 15°</button><button type="button" class="pill" data-transform="smaller">− Tamanho</button><button type="button" class="pill" data-transform="larger">+ Tamanho</button><button id="toggleBase" type="button" class="pill">Mostrar/ocultar base</button></div>
-   <div class="controlrow"><button type="button" class="pill" id="rename">Nome e observações</button><button id="resetOriginal" type="button" class="pill">Restaurar original</button><button id="clearAll" type="button" class="pill danger">Limpar desenho</button></div>
+   <div class="controlrow"><label>Zoom</label><button id="zoomOut" type="button" class="pill">−</button><span id="zoomValue" class="tag">100%</span><button id="zoomIn" type="button" class="pill">+</button><button id="zoomReset" type="button" class="pill">Centralizar</button><label class="checkbox"><input id="ghost" type="checkbox" /> Referência do PDF</label></div>
+   <details class="guide-options"><summary>Vetor antigo — consulta opcional</summary><div class="controlrow"><button type="button" class="tool" data-tool="move">Mover vetor antigo</button><button type="button" class="pill" data-transform="rotleft">↶ Girar 15°</button><button type="button" class="pill" data-transform="rotright">↷ Girar 15°</button><button type="button" class="pill" data-transform="smaller">− Tamanho</button><button type="button" class="pill" data-transform="larger">+ Tamanho</button><button id="toggleBase" type="button" class="pill">Mostrar/ocultar vetor antigo</button><button id="resetOriginal" type="button" class="pill">Consultar vetor antigo…</button></div></details>
+   <div class="controlrow"><button type="button" class="pill" id="rename">Nome e observações</button><button id="clearAll" type="button" class="pill danger">Limpar desenho</button></div>
   </section>
   <div class="exportrow"><button id="exportSvg" type="button" class="primary">Exportar SVG</button><button id="exportPng" type="button">Exportar imagem</button><button id="exportJson" type="button">JSON deste gesto</button><button id="exportAll" type="button">Backup completo</button><button id="importJsonBottom" type="button">Importar JSON</button><button id="recoverBackup" type="button">Recuperar cópia de segurança</button><button id="persistentStorage" type="button">Proteger armazenamento</button></div>
   <div id="updateNotice" class="update-notice" role="status" hidden>Nova versão pronta. <button id="applyUpdate" type="button">Salvar e atualizar</button></div>

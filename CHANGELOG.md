@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 0.6.2 — referências originais do PDF
+
+- Restauradas `initialGuide()`, `ghostImageForCell()`, `makeInkGuide()`, `drawGuide()` e `transformGuide()` a partir dos arquivos recuperados do APK 0.4, mantendo a arquitetura atual do PWA.
+- Corrigida a interpretação de `guide.trim`: remoção das bordas do recorte, em vez de seleção do vetor automático.
+- Referências em WebP com papel transparente e tinta azul, dimensões originais e coordenadas 600 × 440; enquadramento, opacidade e transformações recuperados.
+- Novos projetos abrem com a foto de referência e vetor antigo oculto. Projetos existentes não são regravados nem têm suas configurações normalizadas.
+- Retornaram movimento da referência e comandos de giro, tamanho, espelhamento e centralização conforme a versão 0.4.
+- Vetor antigo identificado como consulta opcional, com confirmação antes de substituir o desenho por esse conteúdo legado.
+- Testes de compatibilidade pixel a pixel com o renderizador original e de atualização de 0.6.1 para 0.6.2 sem perda dos projetos.
+
 ## 0.6.1 — preparação e correções
 
 - Preservado o editor da versão 0.6 e suas 771 referências, sem reconstrução do aplicativo.

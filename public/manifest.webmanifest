@@ -1,9 +1,9 @@
 {
   "id": "./",
-  "name": "TaquiLab Touch 0.6.1",
+  "name": "TaquiLab Touch 0.6.2",
   "short_name": "TaquiLab",
-  "description": "Editor de taquigramas de Scolástico com desenhos locais e uso offline.",
-  "version": "0.6.1",
+  "description": "Editor de taquigramas de Scolástico com referências originais do PDF, desenhos locais e uso offline.",
+  "version": "0.6.2",
   "lang": "pt-BR",
   "start_url": "./index.html",
   "scope": "./",

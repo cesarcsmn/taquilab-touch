@@ -1,13 +1,13 @@
 'use strict';
 
-// TaquiLab Touch: source glyphs are automatic filled SVG traces from Scolástico tables.
+// TaquiLab Touch: original PDF crops rendered as blue bitmap guides, as in APK 0.4.
 // User edits are non-destructive SVG paths + masks, and are separate from the scanned source.
 const $ = id => document.getElementById(id);
 const STAGE={w:600,h:440,ratio:2};
 const tableById = new Map(SC_CELLS.map(c=>[c[0],c]));
 const sourceImageCache=new Map();
 let project=null,activeId=null,tool='pen',actions=[],undo=[],redo=[],working=null,activePointer=null;
-let view={zoom:1,px:0,py:0}, db=null, memoryStorage=false, appLoaded=false, showGhost=false, pressureEnabled=false, onlyStylus=false;
+let view={zoom:1,px:0,py:0}, db=null, memoryStorage=false, appLoaded=false, pressureEnabled=false, onlyStylus=false;
 let filterPage='all', filterText='', listLimit=42, editedIds=new Set(), customIds=[];
 const volatileProjects=new Map();
 const projectMeta=new Map();
@@ -15,7 +15,7 @@ let selectionQueue=Promise.resolve();
 const canvas=$('drawCanvas'),ctx=canvas.getContext('2d',{alpha:true});
 const artCanvas=document.createElement('canvas');artCanvas.width=1200;artCanvas.height=880;
 const art=artCanvas.getContext('2d',{alpha:true,willReadFrequently:false});
-const ghostCache=new Map();
+const ghostCache=new Map(),guideInkCache=new Map();
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const round=(v,n=2)=>Math.round(v*10**n)/10**n;
 const esc=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
@@ -27,7 +27,8 @@ function labelForCell(c){return `Pág. ${c[2]} · ${c[3]} → ${c[4]}`;}
 function currentTitle(){return project?.name||'Novo taquigrama';}
 function baseMarkup(c){return `<svg xmlns="http://www.w3.org/2000/svg" width="${c[5]}" height="${c[6]}" viewBox="0 0 ${c[5]} ${c[6]}"><path d="${c[7]}" fill="#18383d" fill-rule="evenodd"/></svg>`;}
 function makeBase(c){const scale=clamp(Math.min(340/c[5],310/c[6]),2.7,5.6);return {kind:'table',w:c[5],h:c[6],d:c[7],mode:'fill',x:round((600-c[5]*scale)/2),y:round((440-c[6]*scale)/2),scale:round(scale,4),rotation:0,lineWidth:2.7};}
-function newCellProject(c){return {schema:'taquilab.touch.project.v1',id:c[0],name:`${c[3]} → ${c[4]}`,source:{kind:'scolastico-table',page:c[2],row:c[3],col:c[4],table:c[1]},base:makeBase(c),baseHidden:false,actions:[],notes:'',updatedAt:null};}
+function initialGuide(c){const s=clamp(Math.min(385/c[5],300/c[6]),1,7);return {x:300,y:220,scale:round(s,4),rotation:0,flipX:false,flipY:false,opacity:.48,visible:true,trim:true};}
+function newCellProject(c){return {schema:'taquilab.touch.project.v1',id:c[0],name:`${c[3]} → ${c[4]}`,source:{kind:'scolastico-table',page:c[2],row:c[3],col:c[4],table:c[1]},base:makeBase(c),baseHidden:true,guide:initialGuide(c),smoothing:65,actions:[],notes:'',updatedAt:null};}
 function newBlankProject(id,name){return {schema:'taquilab.touch.project.v1',id,name,source:{kind:'personal'},base:null,baseHidden:false,actions:[],notes:'',updatedAt:null};}
 function clone(o){return JSON.parse(JSON.stringify(o));}
 function snapshot(){return JSON.stringify({actions:project.actions,base:project.base,baseHidden:project.baseHidden,guide:project.guide,smoothing:project.smoothing});}
@@ -61,40 +62,73 @@ async function flushSave(){
 }
 function chooseProject(id){selectionQueue=selectionQueue.catch(()=>{}).then(()=>selectProject(id));return selectionQueue;}
 async function selectProject(id){if(activeId===id)return;await flushSave();let p=await storageGet(id);const c=getCell(id);if(!p)p=c?newCellProject(c):newBlankProject(id, 'Novo taquigrama');
- activeId=id;project=p;dirty=false;syncGuide();undo=[];redo=[];actions=project.actions;view={zoom:1,px:0,py:0};updateUndoButtons();updateHeader();renderBase();drawScene();renderLibrary();cxSyncActive();$('library').classList.remove('mobile-open');$('libOpen').textContent='Biblioteca';$('status').textContent='Toque e desenhe. O apagador remove trechos do vetor e das correções.';await TouchStore.setSetting('activeProject',id);}
-function defaultGuide(){const c=getCell(activeId);return {x:300,y:220,scale:c?Math.min(340/c[5],310/c[6]):4,rotation:0,flipX:false,flipY:false,opacity:.48,visible:false,trim:true};}
-function syncGuide(){if(!project)return;const g=project.guide||defaultGuide();for(const [id,key] of Object.entries({guideVisible:'visible',guideTrim:'trim',guideOpacity:'opacity',guideRotation:'rotation',guideScale:'scale',guideX:'x',guideY:'y',guideFlipX:'flipX',guideFlipY:'flipY'})){const el=$(id);if(el.type==='checkbox')el.checked=!!g[key];else el.value=g[key];}$('smoothing').value=project.smoothing??65;$('smoothingLabel').textContent=(project.smoothing??65)+'%';}
-function bindGuide(){for(const [id,key] of Object.entries({guideVisible:'visible',guideTrim:'trim',guideOpacity:'opacity',guideRotation:'rotation',guideScale:'scale',guideX:'x',guideY:'y',guideFlipX:'flipX',guideFlipY:'flipY'})){const el=$(id);el.addEventListener('pointerdown',()=>{if(project)pushUndo();});el.addEventListener('keydown',()=>{if(project)pushUndo();});el.addEventListener('input',()=>{if(!project)return;if(!project.guide)project.guide=defaultGuide();project.guide[key]=el.type==='checkbox'?el.checked:Number(el.value);drawScene();autoSave();});}$('guideReset').onclick=()=>{if(!project)return;pushUndo();project.guide={...defaultGuide(),visible:true};syncGuide();drawScene();autoSave();};$('smoothing').addEventListener('pointerdown',()=>{if(project)pushUndo();});$('smoothing').addEventListener('keydown',()=>{if(project)pushUndo();});$('smoothing').oninput=()=>{if(!project)return;project.smoothing=Number($('smoothing').value);$('smoothingLabel').textContent=project.smoothing+'%';autoSave();};}
+ activeId=id;project=p;dirty=false;syncGuide();undo=[];redo=[];actions=project.actions;view={zoom:1,px:0,py:0};updateUndoButtons();updateHeader();renderBase();drawScene();renderLibrary();cxSyncActive();$('library').classList.remove('mobile-open');$('libOpen').textContent='Biblioteca';$('status').textContent='Redesenhe sobre o recorte do PDF. A borracha preserva a referência azul.';await TouchStore.setSetting('activeProject',id);}
+function referenceCell(){return getCell(activeId)||getCell(project?.source?.fromProject);}
+function defaultGuide(){const c=referenceCell();return c?initialGuide(c):{x:300,y:220,scale:4,rotation:0,flipX:false,flipY:false,opacity:.48,visible:false,trim:true};}
+function currentGuide(){return project?.guide||(referenceCell()?initialGuide(referenceCell()):null);}
+function syncGuide(){if(!project)return;const g=project.guide||defaultGuide();for(const [id,key] of Object.entries({guideVisible:'visible',guideTrim:'trim',guideOpacity:'opacity',guideRotation:'rotation',guideScale:'scale',guideX:'x',guideY:'y',guideFlipX:'flipX',guideFlipY:'flipY'})){const el=$(id);if(el.type==='checkbox')el.checked=key==='trim'?g[key]!==false:!!g[key];else el.value=g[key];}$('smoothing').value=project.smoothing??65;$('smoothingLabel').textContent=(project.smoothing??65)+'%';$('ghost').checked=!!g.visible;$('ghost').disabled=!referenceCell();$('reference').style.transform=`rotate(${g.rotation||0}deg) scale(${g.flipX?-1:1},${g.flipY?-1:1})`;document.querySelectorAll('[data-guide]').forEach(b=>b.disabled=!referenceCell());}
+function bindGuide(){for(const [id,key] of Object.entries({guideVisible:'visible',guideTrim:'trim',guideOpacity:'opacity',guideRotation:'rotation',guideScale:'scale',guideX:'x',guideY:'y',guideFlipX:'flipX',guideFlipY:'flipY'})){const el=$(id);el.addEventListener('pointerdown',()=>{if(project)pushUndo();});el.addEventListener('keydown',()=>{if(project)pushUndo();});el.addEventListener('input',()=>{if(!project)return;if(!project.guide)project.guide=defaultGuide();project.guide[key]=el.type==='checkbox'?el.checked:Number(el.value);syncGuide();drawScene();autoSave();});}$('guideReset').onclick=()=>transformGuide('center');$('smoothing').addEventListener('pointerdown',()=>{if(project)pushUndo();});$('smoothing').addEventListener('keydown',()=>{if(project)pushUndo();});$('smoothing').oninput=()=>{if(!project)return;project.smoothing=Number($('smoothing').value);$('smoothingLabel').textContent=project.smoothing+'%';autoSave();};}
 function smoothNew(points,strength){let out=points.map(p=>({...p}));const alpha=Number(strength)/100*.5;for(let pass=0;pass<3;pass++){const old=out;out=old.map((p,i)=>i===0||i===old.length-1?p:{...p,x:round(p.x*(1-2*alpha)+alpha*(old[i-1].x+old[i+1].x),3),y:round(p.y*(1-2*alpha)+alpha*(old[i-1].y+old[i+1].y),3)});}return out;}
 function updateHeader(){const c=getCell(activeId);$('artName').textContent=project.name;$('artSource').textContent=c?`Scolástico · pág. ${c[2]} · linha ${c[3]} · coluna ${c[4]}`:project.source?.kind==='import'?'Importação de calibração':project.source?.kind==='contextual-variant'?'Variação contextual editável':'Desenho pessoal';
- $('reference').src=c?c[8]:'';$('reference').style.display=c?'block':'none';$('referenceMessage').textContent=c?'Original da célula, preservado para comparar.':'Desenho sem referência escaneada.';$('originTag').textContent=c?(project.actions.length?'Traços registrados · revisão humana':project.baseHidden?'Registro sem traço':'Vetor automático · não validado'):project.contextVariant?(project.contextVariant.isDefault?'Variação padrão deste contexto':'Variação contextual'):'Projeto pessoal';$('saveLabel').textContent='Pronto';$('nameEdit').value=project.name;$('notesEdit').value=project.notes||'';}
+ $('reference').src=c?c[8]:'';$('reference').style.display=c?'block':'none';$('referenceMessage').textContent=c?'Original da célula, preservado para comparar.':'Desenho sem referência escaneada.';$('originTag').textContent=c?(project.actions.length?'Traços registrados · revisão humana':!project.baseHidden?'Vetor antigo visível · referência preservada':editedIds.has(activeId)?'Registro sem traço · referência do PDF':'Referência do PDF · sem registro salvo'):project.contextVariant?(project.contextVariant.isDefault?'Variação padrão deste contexto':'Variação contextual'):'Projeto pessoal';$('saveLabel').textContent='Pronto';$('nameEdit').value=project.name;$('notesEdit').value=project.notes||'';}
 function imageFromSvg(base){if(!base)return null;const key=[base.kind,base.w,base.h,base.d,base.mode,base.lineWidth].join('|');if(sourceImageCache.has(key))return sourceImageCache.get(key);
  const shape=base.mode==='stroke'?`<path d="${esc(base.d)}" fill="none" stroke="#18383d" stroke-width="${Number(base.lineWidth)||2.7}" stroke-linecap="round" stroke-linejoin="round"/>`:`<path d="${esc(base.d)}" fill="#18383d" fill-rule="evenodd"/>`;
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${base.w}" height="${base.h}" viewBox="0 0 ${base.w} ${base.h}">${shape}</svg>`;
  const img=new Image();img.onload=()=>drawScene();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);sourceImageCache.set(key,img);return img;}
-function renderBase(){if(project?.base)imageFromSvg(project.base);}
+function renderBase(){if(project?.base&&!project.baseHidden)imageFromSvg(project.base);}
 function drawBase(ctx0){const b=project?.base;if(!b||project.baseHidden)return;const img=imageFromSvg(b);if(!img?.complete||!img.naturalWidth)return;ctx0.save();ctx0.translate(b.x,b.y);ctx0.rotate((b.rotation||0)*Math.PI/180);ctx0.scale(b.scale,b.scale);ctx0.drawImage(img,0,0,b.w,b.h);ctx0.restore();}
 function smoothCanvasPath(c,pts){if(!pts.length)return;c.beginPath();c.moveTo(pts[0].x,pts[0].y);if(pts.length===1){c.lineTo(pts[0].x+.01,pts[0].y+.01);return;}
  for(let i=1;i<pts.length-1;i++){const mid={x:(pts[i].x+pts[i+1].x)/2,y:(pts[i].y+pts[i+1].y)/2};c.quadraticCurveTo(pts[i].x,pts[i].y,mid.x,mid.y);}c.lineTo(pts[pts.length-1].x,pts[pts.length-1].y);}
 function applyAction(c,a){if(!a.points?.length)return;c.save();c.lineCap='round';c.lineJoin='round';c.globalCompositeOperation=a.type==='erase'?'destination-out':'source-over';c.strokeStyle=a.type==='erase'?'#000':'#15393f';c.fillStyle=c.strokeStyle;
  if(a.pressure&&a.points.length>1){const pts=a.points;for(let i=1;i<pts.length;i++){const p=pts[i-1],q=pts[i],pressure=clamp(((p.p||.5)+(q.p||.5))/2,.1,1);c.lineWidth=a.width*(.45+pressure*.9);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke();}}else{c.lineWidth=a.width;smoothCanvasPath(c,a.points);c.stroke();}c.restore();}
 function drawArtwork(){if(!project)return;art.setTransform(1,0,0,1,0,0);art.clearRect(0,0,artCanvas.width,artCanvas.height);art.setTransform(2,0,0,2,0,0);drawBase(art);for(const act of project.actions)applyAction(art,act);if(working)applyAction(art,working);}
-function ghostImageForCell(c){if(!c)return null;if(!ghostCache.has(c[0])){const img=new Image();img.onload=()=>drawScene();img.src=c[8];ghostCache.set(c[0],img);}return ghostCache.get(c[0]);}
+function ghostImageForCell(c){if(!c)return null;if(!ghostCache.has(c[0])){const img=new Image();img.onload=()=>{makeInkGuide(c);drawScene();};ghostCache.set(c[0],img);img.src=c[8];}return ghostCache.get(c[0]);}
+// The paper is made transparent, leaving only the source's ink in blue.
+// This is a visual guide, never part of the user's SVG stroke export.
+function makeInkGuide(c,trim=true){if(!c)return null;const cacheKey=c[0]+'|'+(trim?'trim':'full');const cached=guideInkCache.get(cacheKey);if(cached)return cached;
+ const img=ghostImageForCell(c);if(!img?.complete||!img.naturalWidth)return null;
+ const cn=document.createElement('canvas');cn.width=img.naturalWidth;cn.height=img.naturalHeight;
+ const ct=cn.getContext('2d',{willReadFrequently:true});ct.drawImage(img,0,0);
+ const pixels=ct.getImageData(0,0,cn.width,cn.height),dat=pixels.data;
+ for(let j=0;j<dat.length;j+=4){const lum=.2126*dat[j]+.7152*dat[j+1]+.0722*dat[j+2];
+   const px=(j/4)%cn.width,py=Math.floor((j/4)/cn.width);
+   const mx=Math.max(2,Math.round(cn.width*.055)),my=Math.max(2,Math.round(cn.height*.045));
+   const atFrame=trim&&(px<mx||py<my||px>=cn.width-mx||py>=cn.height-my);
+   dat[j]=17;dat[j+1]=115;dat[j+2]=168;dat[j+3]=atFrame?0:Math.round(clamp((221-lum)*4,0,255)*(dat[j+3]/255));}
+ ct.putImageData(pixels,0,0);guideInkCache.set(cacheKey,cn);return cn;
+}
+function drawGuide(c){const cell=referenceCell(),g=currentGuide();if(!cell||!g||!g.visible)return;
+ const img=makeInkGuide(cell,g.trim!==false);if(!img)return;
+ c.save();c.globalAlpha=clamp(g.opacity??.48,.05,1);c.translate(g.x,g.y);c.rotate((g.rotation||0)*Math.PI/180);
+ c.scale(g.scale*(g.flipX?-1:1),g.scale*(g.flipY?-1:1));c.drawImage(img,-cell[5]/2,-cell[6]/2,cell[5],cell[6]);c.restore();
+}
+function transformGuide(type){const g=currentGuide();if(!g){status('Este taquigrama não possui foto de referência.');return;}pushUndo();project.guide=g;
+ if(type==='rotleft')g.rotation=(g.rotation||0)-90;
+ if(type==='rotright')g.rotation=(g.rotation||0)+90;
+ if(type==='fineleft')g.rotation=(g.rotation||0)-5;
+ if(type==='fineright')g.rotation=(g.rotation||0)+5;
+ if(type==='flipx')g.flipX=!g.flipX;
+ if(type==='flipy')g.flipY=!g.flipY;
+ if(type==='smaller')g.scale=round(clamp(g.scale/1.15,.2,25),4);
+ if(type==='larger')g.scale=round(clamp(g.scale*1.15,.2,25),4);
+ if(type==='center'){const cell=referenceCell();const z=initialGuide(cell);g.x=z.x;g.y=z.y;g.scale=z.scale;}
+ g.rotation=((g.rotation%360)+360)%360;
+ syncGuide();drawScene();autoSave();}
 function drawScene(){if(!project)return;drawArtwork();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.setTransform(2*view.zoom,0,0,2*view.zoom,2*view.px,2*view.py);
- if(showGhost&&project.base){const c=getCell(activeId),g=ghostImageForCell(c);if(g?.complete&&g.naturalWidth){const b=project.base;ctx.save();ctx.globalAlpha=.2;ctx.translate(b.x,b.y);ctx.rotate((b.rotation||0)*Math.PI/180);ctx.scale(b.scale,b.scale);ctx.drawImage(g,0,0,b.w,b.h);ctx.restore();}}
- const g=project.guide,cell=getCell(activeId)||getCell(project.source?.fromProject);if(g?.visible&&cell){const img=g.trim?imageFromSvg({kind:'table',w:cell[5],h:cell[6],d:cell[7],mode:'fill'}):ghostImageForCell(cell);if(img?.complete&&img.naturalWidth){ctx.save();ctx.globalAlpha=g.opacity;ctx.translate(g.x,g.y);ctx.rotate(g.rotation*Math.PI/180);ctx.scale(g.scale*(g.flipX?-1:1),g.scale*(g.flipY?-1:1));ctx.drawImage(img,-cell[5]/2,-cell[6]/2,cell[5],cell[6]);ctx.restore();}}
- ctx.drawImage(artCanvas,0,0,600,440);}
+ drawGuide(ctx);ctx.drawImage(artCanvas,0,0,600,440);}
 function pointFromEvent(e){const r=canvas.getBoundingClientRect();let x=(e.clientX-r.left)*600/r.width,y=(e.clientY-r.top)*440/r.height;return {x:round((x-view.px)/view.zoom,3),y:round((y-view.py)/view.zoom,3),p:e.pressure&&e.pressure>0?round(e.pressure,3):.5};}
 function canvasPointerDown(e){if(!project||!TouchStore.writable||interactionBusy)return;if(onlyStylus&&e.pointerType!=='pen')return;if(activePointer!==null||e.button>0)return;activePointer=e.pointerId;try{canvas.setPointerCapture(e.pointerId);}catch{}e.preventDefault();
  const p=pointFromEvent(e);working=null;
  if(tool==='hand'){working={type:'hand',sx:e.clientX,sy:e.clientY,px:view.px,py:view.py};return;}
+ if(tool==='guide'){const g=currentGuide();if(!g){activePointer=null;return status('Não há recorte de referência neste projeto.');}pushUndo();project.guide=g;working={type:'guide',sx:e.clientX,sy:e.clientY,gx:g.x,gy:g.y};return;}
  if(tool==='move'){pushUndo();working={type:'move',sx:p.x,sy:p.y,bx:project.base?.x||0,by:project.base?.y||0};return;}
  pushUndo();working={type:tool==='erase'?'erase':'pen',points:[p],width:tool==='erase'?Number($('eraserWidth').value):Number($('penWidth').value),pressure:tool==='pen'&&pressureEnabled};drawScene();}
 function canvasPointerMove(e){if(activePointer!==e.pointerId||!working)return;e.preventDefault();if(working.type==='hand'){const r=canvas.getBoundingClientRect();view.px=working.px+(e.clientX-working.sx)*600/r.width;view.py=working.py+(e.clientY-working.sy)*440/r.height;drawScene();return;}
  if(working.type==='move'){if(!project.base)return;const p=pointFromEvent(e);project.base.x=round(working.bx+p.x-working.sx);project.base.y=round(working.by+p.y-working.sy);drawScene();return;}
+ if(working.type==='guide'){const r=canvas.getBoundingClientRect(),g=project.guide;g.x=round(working.gx+(e.clientX-working.sx)*600/(r.width*view.zoom));g.y=round(working.gy+(e.clientY-working.sy)*440/(r.height*view.zoom));syncGuide();drawScene();return;}
  const events=e.getCoalescedEvents?.()||[];for(const ev of events.length?events:[e]){const p=pointFromEvent(ev),pts=working.points,q=pts[pts.length-1];if(Math.hypot(q.x-p.x,q.y-p.y)>=.65)pts.push(p);}drawScene();}
-function canvasPointerUp(e){if(activePointer!==e.pointerId)return;if(Number.isFinite(e.clientX)&&Number.isFinite(e.clientY))canvasPointerMove(e);e.preventDefault();activePointer=null;try{canvas.releasePointerCapture(e.pointerId);}catch{}if(!working)return;const w=working;working=null;if(w.type==='hand'){drawScene();return;}if(w.type==='move'){drawScene();autoSave();return;}w.rawPoints=w.points.map(p=>({...p}));w.smooth=project.smoothing??65;if(w.type==='pen')w.points=smoothNew(w.rawPoints,w.smooth);project.actions.push(w);drawScene();autoSave();status(w.type==='erase'?'Trecho apagado — você pode desfazer.':'Traço registrado e editável.');}
-function setTool(t){tool=t;for(const x of document.querySelectorAll('[data-tool]'))x.classList.toggle('active',x.dataset.tool===t);$('paper').classList.toggle('mode-erase',t==='erase');$('paper').classList.toggle('mode-hand',t==='hand'||t==='move');$('canvasTool').textContent=({pen:'Desenhar',erase:'Apagar trechos',hand:'Mover tela',move:'Mover sinal'}[t]);}
+function canvasPointerUp(e){if(activePointer!==e.pointerId)return;if(Number.isFinite(e.clientX)&&Number.isFinite(e.clientY))canvasPointerMove(e);e.preventDefault();activePointer=null;try{canvas.releasePointerCapture(e.pointerId);}catch{}if(!working)return;const w=working;working=null;if(w.type==='hand'){drawScene();return;}if(w.type==='move'||w.type==='guide'){drawScene();autoSave();return;}w.rawPoints=w.points.map(p=>({...p}));w.smooth=project.smoothing??65;if(w.type==='pen')w.points=smoothNew(w.rawPoints,w.smooth);project.actions.push(w);drawScene();autoSave();status(w.type==='erase'?'Trecho apagado — você pode desfazer.':'Traço registrado e editável.');}
+function setTool(t){tool=t;for(const x of document.querySelectorAll('[data-tool]'))x.classList.toggle('active',x.dataset.tool===t);$('paper').classList.toggle('mode-erase',t==='erase');$('paper').classList.toggle('mode-hand',t==='hand'||t==='move'||t==='guide');$('canvasTool').textContent=({pen:'Desenhar',erase:'Apagar trechos',hand:'Mover tela',move:'Mover vetor antigo',guide:'Mover referência'}[t]);}
 function saveNotes(){if(!project)return;project.name=$('nameEdit').value.trim()||project.name;project.notes=$('notesEdit').value;updateHeader();autoSave();renderLibrary();}
 function transformBase(type){if(!project.base){status('Este desenho não possui vetor de referência para transformar.');return;}pushUndo();const b=project.base;
  if(type==='rotleft')b.rotation=(b.rotation||0)-15;
@@ -104,7 +138,7 @@ function transformBase(type){if(!project.base){status('Este desenho não possui 
  drawScene();autoSave();}
 function changeView(d){view.zoom=clamp(round(view.zoom*d,3),.5,4);drawScene();$('zoomValue').textContent=Math.round(view.zoom*100)+'%';}
 function clearCanvasAction(){if(!project||!confirm('Apagar o desenho atual? O histórico de desfazer ainda poderá recuperá-lo.'))return;pushUndo();project.actions=[];project.baseHidden=true;drawScene();autoSave();status('Desenho limpo. Use Desfazer para recuperar.');}
-function restoreOriginal(){if(!project)return;pushUndo();const c=getCell(activeId);project.base=c?makeBase(c):null;project.baseHidden=false;project.actions=[];renderBase();drawScene();autoSave();status('Original restaurado. Alterações anteriores podem ser recuperadas com Desfazer.');}
+function restoreOriginal(){if(!project||!confirm('Mostrar o vetor automático antigo e limpar seus traços neste projeto? Use apenas para consulta. Você poderá desfazer.'))return;pushUndo();const c=getCell(activeId);project.base=c?makeBase(c):null;project.baseHidden=false;project.actions=[];renderBase();drawScene();autoSave();status('Vetor antigo disponível para consulta. O recorte do PDF permanece na guia.');}
 function toggleBase(){if(!project?.base)return;pushUndo();project.baseHidden=!project.baseHidden;drawScene();autoSave();status(project.baseHidden?'Vetor original oculto.':'Vetor original visível.');}
 
 // SVG export preserves base contour as vectors and destructive erasure as SVG masks.
@@ -201,9 +235,9 @@ function setupEvents(){bindGuide();window.addEventListener('resize',updateFocusL
  $('libOpen').onclick=openLibrary;$('newDrawing').onclick=createNew;$('undo').onclick=performUndo;$('redo').onclick=performRedo;
  $('penWidth').oninput=()=>{$('penWidthLabel').textContent=$('penWidth').value;};$('eraserWidth').oninput=()=>{$('eraserWidthLabel').textContent=$('eraserWidth').value;};
  $('pressure').onchange=e=>pressureEnabled=e.target.checked;$('penOnly').onchange=e=>onlyStylus=e.target.checked;
- $('ghost').onchange=e=>{showGhost=e.target.checked;drawScene();};
+ $('ghost').onchange=e=>{if(!project||!referenceCell())return;pushUndo();if(!project.guide)project.guide=defaultGuide();project.guide.visible=e.target.checked;syncGuide();drawScene();autoSave();};
  $('zoomIn').onclick=()=>changeView(1.2);$('zoomOut').onclick=()=>changeView(1/1.2);$('zoomReset').onclick=()=>{view={zoom:1,px:0,py:0};drawScene();$('zoomValue').textContent='100%';};
- document.querySelectorAll('[data-transform]').forEach(b=>b.onclick=()=>transformBase(b.dataset.transform));
+ document.querySelectorAll('[data-transform]').forEach(b=>b.onclick=()=>transformBase(b.dataset.transform));document.querySelectorAll('[data-guide]').forEach(b=>b.onclick=()=>transformGuide(b.dataset.guide));
  $('toggleBase').onclick=toggleBase;$('clearAll').onclick=clearCanvasAction;$('resetOriginal').onclick=restoreOriginal;
  $('showFocus').onclick=()=>{const on=document.body.classList.toggle('focus-mode');$('showFocus').textContent=on?'Sair da tela cheia':'Ampliar tela';updateFocusLayout();};
  $('exportSvg').onclick=exportSvg;$('exportPng').onclick=exportPng;$('exportJson').onclick=exportProject;$('exportAll').onclick=exportAll;

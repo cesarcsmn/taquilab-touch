@@ -7,7 +7,7 @@ import sys
 from validate import ROOT, PUBLIC, version
 
 if len(sys.argv) != 2 or not re.fullmatch(r'\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?', sys.argv[1]):
-    raise SystemExit('Uso: python3 scripts/version.py 0.6.2')
+    raise SystemExit('Uso: python3 scripts/version.py NOVA_VERSAO')
 old, new = version(), sys.argv[1]
 if old == new:
     raise SystemExit('A nova versão deve ser diferente da atual.')

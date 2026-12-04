@@ -21,6 +21,8 @@ with sync_playwright() as playwright:
     page.wait_for_function('appLoaded && project && pwaRegistration && navigator.serviceWorker.controller', timeout=60000)
     assert page.evaluate('APP_VERSION') == expected
     assert page.evaluate('SC_CELLS.length') == 771
+    assert page.evaluate('project.baseHidden && project.guide.visible && project.guide.trim'), 'A primeira referência não está no modo PDF original.'
+    page.wait_for_function('makeInkGuide(referenceCell(),currentGuide().trim)!==null', timeout=30000)
     assert page.evaluate('(async()=> (await storageAll()).length)()') == 0, 'Há projetos incorporados ao pacote público.'
     page.wait_for_function("document.getElementById('installHelp').textContent.includes('Recursos disponíveis offline')", timeout=60000)
     context.set_offline(True)

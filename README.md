@@ -1,12 +1,25 @@
-# TaquiLab Touch 0.6.1 PWA
+# TaquiLab Touch 0.6.2 PWA
 
-Editor de taquigramas de Scolástico para dedo, mouse e caneta. Mantém o editor da versão 0.6, com referências vetorizadas, desenho e borracha, desfazer/refazer, guias, navegação, variações contextuais e exportação de SVG, PNG e JSON.
+Editor de taquigramas de Scolástico para dedo, mouse e caneta. Mantém o editor da versão 0.6, com os recortes originais do PDF como guia azul, desenho e borracha, desfazer/refazer, guias, navegação, variações contextuais e exportação de SVG, PNG e JSON.
 
 A biblioteca contém 771 referências: páginas 49, 62 e 79 com 169 células cada; páginas 92 e 93 com 132 cada. Os desenhos pessoais são importados e armazenados somente no dispositivo. O pacote público não contém projetos pessoais nem o backup de 389 projetos.
 
 - Aplicativo: https://cesarcsmn.github.io/taquilab-touch/
 - Repositório: https://github.com/cesarcsmn/taquilab-touch
 - Resultados de implantação: https://github.com/cesarcsmn/taquilab-touch/actions
+
+## Referências originais do PDF
+
+A versão 0.6.2 recupera a renderização do APK TaquiLab Touch 0.4. Usa os 771 WebP originais de `SC_CELLS[][8]`, sem vetorizá-los. A biblioteca é idêntica, byte a byte, ao `assets/data.js` recuperado.
+
+- O papel é convertido em transparência, mantendo a tinta do recorte em azul.
+- **Remover bordas do recorte** corresponde ao `guide.trim` original: retira a faixa periférica na máscara, sem cortar nem redimensionar a célula. Não seleciona um vetor.
+- A guia mantém as dimensões originais da célula e a área lógica de desenho de 600 × 440. Posição, escala, rotação, espelhamento e opacidade seguem as funções originais.
+- Novas referências usam o enquadramento de `initialGuide()` da versão 0.4. Os projetos já salvos mantêm integralmente os valores existentes; não há migração nem recentralização automática.
+- **Mover referência**, os giros de 90°/5°, os ajustes de tamanho e o espelhamento atuam na foto. **Centralizar guia** restaura somente posição e escala, como na versão 0.4.
+- A referência fica separada dos traços editáveis. A borracha não apaga a guia, e ela não é incluída no SVG do desenho. O JSON preserva todos os parâmetros da guia.
+
+O vetor antigo continua disponível no painel de consulta opcional para compatibilidade com projetos existentes. Ele permanece oculto em novos projetos e não substitui a imagem do PDF. A atualização não altera `baseHidden` ou outros campos de projetos já armazenados.
 
 ## Estrutura
 
@@ -114,6 +127,8 @@ python3 -m venv .venv
 
 Os testes criam servidor e perfis temporários. Por padrão usam 389 projetos sintéticos; nunca utilizam o perfil real do navegador. Para conferir seu backup privado, defina `TAQUILAB_TEST_BACKUP` com o caminho externo do JSON. `TAQUILAB_ORIGINAL_HTML` permite comparar o backup e a biblioteca com o HTML original. Os dados privados não são copiados para o projeto nem enviados ao CI.
 
+A regressão das referências compara 1.542 bitmaps (771 células, com/sem remoção de bordas), composições e transformações com o código original do APK, em Chromium e WebKit. Um teste adicional atualiza a versão 0.6.1 para a atual, preservando registros, campos desconhecidos, ajustes e uma edição pendente.
+
 Os cenários cobrem desktop/Chromium, iPhone/WebKit e Android/Chromium; importação, conferência integral, abertura de FE/VE → EI, próxima célula, coordenadas e orientação, traço, borracha, histórico, falha de gravação, reabertura do perfil, exportação/reimportação, offline e atualização em uma cópia temporária do site.
 
 ## Publicar no GitHub Pages
@@ -134,7 +149,7 @@ O workflow também executa ao enviar commits para `main` e aceita execução man
 
 1. Exporte um backup do aplicativo em uso e guarde-o privadamente.
 2. Edite o código preservando o nome e a estrutura do banco existente.
-3. Execute `python3 scripts/version.py 0.6.2` com o novo número.
+3. Execute `python3 scripts/version.py 0.6.3` com o novo número.
 4. Registre a mudança no CHANGELOG e atualize o README e a validação. Use um número novo sempre que alterar os arquivos distribuídos.
 5. Execute os testes completos e `./scripts/publicar.sh`.
 6. Confira Actions, a URL e a versão. Na instalação existente, use o aviso **Salvar e atualizar**.

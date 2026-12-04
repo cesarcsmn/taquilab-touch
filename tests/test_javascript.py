@@ -57,7 +57,7 @@ class JavaScriptTests(unittest.TestCase):
         mocks = r'''
         globalThis.window=globalThis;globalThis.navigator={};
         globalThis.console={error(){},log(){}};
-        const paint=new Proxy({}, {get:(o,k)=>o[k]||(()=>{})});
+        const paint=new Proxy({getImageData(){return {data:new Uint8ClampedArray(4)};}}, {get:(o,k)=>o[k]||(()=>{})});
         const elements=new Map();
         function element(id){if(!elements.has(id))elements.set(id,{
           value:id==='penWidth'?'4':id==='eraserWidth'?'19':'65',
@@ -67,9 +67,9 @@ class JavaScriptTests(unittest.TestCase):
           setPointerCapture(){},releasePointerCapture(){},querySelectorAll(){return [];},
           addEventListener(){},setAttribute(){},remove(){},focus(){}
         });return elements.get(id);}
-        globalThis.document={getElementById:element,createElement:()=>element('temporary'),
+        let temporaryId=0;globalThis.document={getElementById:element,createElement:()=>element('temporary-'+temporaryId++),
           querySelectorAll:()=>[],querySelector:()=>element('tools'),body:{classList:{toggle(){}},style:{setProperty(){}}}};
-        globalThis.Image=class{constructor(){this.complete=true;this.naturalWidth=1;}};
+        globalThis.Image=class{constructor(){this.complete=true;this.naturalWidth=1;this.naturalHeight=1;}};
         globalThis.confirm=()=>true;
         globalThis.memory=new Map();
         '''
