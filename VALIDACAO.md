@@ -10,12 +10,12 @@ O pacote `TaquiLab-Touch-0.4-assets-originais.zip`, fornecido pelo usuário, foi
 - O processamento mantém as dimensões naturais, transforma o papel em transparência e a tinta em azul, sem converter os recortes em vetores.
 - Mantido o sistema de coordenadas de 600 × 440, com canvas interno 1200 × 880, centro 300/220 e os cálculos originais de escala, rotação, espelhamento e opacidade.
 
-## Quinze testes locais aprovados
+## Dezesseis testes locais aprovados
 
 | Grupo | Resultado |
 | --- | --- |
 | Estrutura, cache, privacidade e comparação do backup | 5 testes aprovados |
-| Funções do editor em JavaScriptCore, com persistência simulada | 4 testes aprovados |
+| Funções do editor em JavaScriptCore, com persistência simulada | 5 testes aprovados |
 | Fluxos completos desktop/Chromium, Android/Chromium e iPhone/WebKit | 3 testes aprovados |
 | Referências 0.4 em Chromium e WebKit e atualização real desde 0.6.1 | 3 testes aprovados |
 
@@ -24,7 +24,7 @@ A comparação visual usa uma cópia das funções originais do APK como orácul
 1. Os 771 enquadramentos iniciais e as dimensões naturais de cada célula.
 2. Todos os pixels de 1.542 bitmaps: cada recorte com e sem remoção de bordas.
 3. Dez composições completas, incluindo rotação, espelhamento, transparência, opacidade e zoom.
-4. Os nove comandos de transformação da referência e o movimento em coordenadas 600 × 440 com zoom, incluindo desfazer.
+4. Os nove comandos de transformação da referência e o movimento em coordenadas 600 × 440 com zoom, incluindo desfazer. Um teste adicional confirma que cancelar o toque ou perder a captura do ponteiro conserva a última posição válida da foto.
 
 Os fluxos completos cobrem primeira abertura, 389 registros temporários, FE/VE → EI, próxima célula, desenho, borracha com conferência dos pixels, desfazer/refazer, falha de gravação e recuperação, importação inválida, exportação/reimportação, reabertura do perfil, offline e atualização.
 

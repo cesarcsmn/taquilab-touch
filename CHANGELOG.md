@@ -7,6 +7,7 @@
 - Referências em WebP com papel transparente e tinta azul, dimensões originais e coordenadas 600 × 440; enquadramento, opacidade e transformações recuperados.
 - Novos projetos abrem com a foto de referência e vetor antigo oculto. Projetos existentes não são regravados nem têm suas configurações normalizadas.
 - Retornaram movimento da referência e comandos de giro, tamanho, espelhamento e centralização conforme a versão 0.4.
+- Interrupções de toque e perda da captura do ponteiro mantêm a última posição válida da referência, sem saltos de enquadramento.
 - Vetor antigo identificado como consulta opcional, com confirmação antes de substituir o desenho por esse conteúdo legado.
 - Testes de compatibilidade pixel a pixel com o renderizador original e de atualização de 0.6.1 para 0.6.2 sem perda dos projetos.
 

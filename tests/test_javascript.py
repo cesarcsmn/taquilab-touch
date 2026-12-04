@@ -149,3 +149,16 @@ class JavaScriptTests(unittest.TestCase):
           assert(TouchStore.stable(await storageAll())===before,'Abertura alterou desenhos');
           assert(activeId===privatePack.projects.at(-1).id,'Último registro');
         ''')
+
+    def test_cancelled_pointer_keeps_last_guide_position(self):
+        self.run_async('''
+          await chooseProject(SC_CELLS[0][0]);setTool('guide');
+          const event=(type,x,y)=>({type,pointerId:8,pointerType:'touch',button:0,clientX:x,clientY:y,preventDefault(){}});
+          for(const type of ['pointercancel','lostpointercapture']){
+            canvasPointerDown(event('pointerdown',60,70));canvasPointerMove(event('pointermove',100,100));
+            const before=clone(project.guide);
+            canvasPointerUp(event(type,0,0));await flushSave();
+            assert(TouchStore.stable(project.guide)===TouchStore.stable(before),'Interrupção do toque deslocou a referência');
+          }
+          assert(project.actions.length===0,'Mover a foto criou um traço');
+        ''')

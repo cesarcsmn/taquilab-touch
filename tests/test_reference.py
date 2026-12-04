@@ -90,9 +90,15 @@ class ReferenceTests(unittest.TestCase):
                   if(project.guide.x!==prior.x+10||project.guide.y!==prior.y+10)throw Error('Mover foto não respeitou o zoom');
                   performUndo();await flushSave();
                   if(TouchStore.stable(project.guide)!==TouchStore.stable(prior))throw Error('Desfazer alterou os ajustes originais da foto');
-                  return {bitmaps,compositions,operations:9,stage:[STAGE.w,STAGE.h]};
+                  for(const type of ['pointercancel','lostpointercapture']){
+                    canvasPointerDown(ev(box.left,box.top));canvasPointerMove(ev(box.left+20,box.top+20));
+                    const position=TouchStore.stable(project.guide);
+                    canvasPointerUp({...ev(0,0),type});await flushSave();
+                    if(TouchStore.stable(project.guide)!==position)throw Error('Toque interrompido deslocou a foto');
+                  }
+                  return {bitmaps,compositions,operations:9,cancelledPointers:2,stage:[STAGE.w,STAGE.h]};
                 }""")
-                self.assertEqual(result, {'bitmaps': 1542, 'compositions': 10, 'operations': 9, 'stage': [600, 440]})
+                self.assertEqual(result, {'bitmaps': 1542, 'compositions': 10, 'operations': 9, 'cancelledPointers': 2, 'stage': [600, 440]})
             finally:
                 context.close()
 
