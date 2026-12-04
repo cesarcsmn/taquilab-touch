@@ -128,7 +128,7 @@ Sem argumento, usa `CONTA_AUTENTICADA/taquilab-touch`. Para reutilizar outro rep
 
 O script valida os arquivos, executa os testes, cria o ZIP público, prepara o commit, reutiliza ou cria o repositório, envia `main`, configura Pages com `build_type=workflow`, aciona e acompanha Actions, abre a URL publicada em navegador e cria a release. A lista permitida de arquivos de produção impede incluir backups no artefato.
 
-O workflow também executa ao enviar commits para `main` e aceita execução manual. Tem permissões de escrita em Pages e emissão de identidade apenas no job de implantação; o código é lido com `contents: read`. Depois de implantar, abre a URL e testa a reabertura offline em um perfil limpo.
+O workflow também executa ao enviar commits para `main` e aceita execução manual. Os testes e a conferência final usam a imagem oficial Playwright Python 1.65.3 com navegadores e bibliotecas já instalados, sem depender da instalação de pacotes Ubuntu a cada publicação. Tem permissões de escrita em Pages e emissão de identidade apenas no job de implantação; o código é lido com `contents: read`. Depois de implantar, abre a URL e testa a reabertura offline em um perfil limpo.
 
 ## Futuras versões
 

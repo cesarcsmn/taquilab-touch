@@ -37,7 +37,7 @@ Sintaxe JavaScript validada em Node.js; scripts Python compilados e script shell
 
 ## Publicação e verificação
 
-O workflow `.github/workflows/deploy.yml` valida código, executa a suíte com dados sintéticos, prepara somente os arquivos públicos e implanta no GitHub Pages. Depois da implantação, abre a URL em Chromium, confirma a versão e testa a reabertura offline em um perfil limpo.
+O workflow `.github/workflows/deploy.yml` usa a imagem oficial Playwright Python 1.65.3 com navegadores e dependências já instalados, valida código, executa a suíte com dados sintéticos, prepara somente os arquivos públicos e implanta no GitHub Pages. Depois da implantação, abre a URL em Chromium, confirma a versão e testa a reabertura offline em um perfil limpo.
 
 - Repositório: https://github.com/cesarcsmn/taquilab-touch
 - Aplicativo: https://cesarcsmn.github.io/taquilab-touch/
