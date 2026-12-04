@@ -104,7 +104,7 @@ class ReferenceTests(unittest.TestCase):
 
     def test_upgrade_from_061_preserves_every_project(self):
         helper = self.helper()
-        old = subprocess.check_output(['git', 'archive', 'v0.6.1', 'public'], cwd=ROOT)
+        old = subprocess.check_output(['git', '-c', f'safe.directory={ROOT}', 'archive', 'v0.6.1', 'public'], cwd=ROOT)
         with local_site() as (root, site, url):
             shutil.rmtree(site)
             site.mkdir()
