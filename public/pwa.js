@@ -25,7 +25,7 @@ function askWorker(worker, message) {
 }
 
 async function prepareUpdate() {
-  await selectionQueue;
+  await selectionQueue.catch(()=>{});
   await flushSave();
   await TouchStore.safetyCopy('antes-da-atualizacao');
   await TouchStore.setSetting('activeProject', activeId);

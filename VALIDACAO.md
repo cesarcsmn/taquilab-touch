@@ -1,30 +1,55 @@
-# Validação da preparação 0.6.1
+# Validação da versão 0.6.1
 
-## Executado neste ambiente
+## Dados preservados
 
-- Localizado e preservado o ZIP original de TaquiLab Touch 0.6.
-- Recuperado privadamente o JSON incorporado ao ZIP: 389 projetos e 389 IDs distintos. O arquivo JSON separado solicitado não foi encontrado na busca inicial.
-- Conferida a distribuição das 771 referências: 169/169/169/132/132.
-- Registrados SHA-256 do ZIP, do JSON recuperado e de cada projeto antes das alterações.
-- Comparada a igualdade integral do JSON recuperado com o conteúdo original e da biblioteca pública com as referências originais.
-- Cinco testes estáticos aprovados, incluindo a comparação privada integral.
-- Quatro testes de funções reais do editor em JavaScriptCore aprovados: coordenadas com zoom e suavização, desenho/borracha/histórico/navegação, bloqueio por falha de gravação e abertura dos 389 projetos sem alteração dos dados.
-- Sintaxe dos scripts JavaScript de produção aprovada no JavaScriptCore/WebKit.
-- Sintaxe dos scripts Python e do script shell validada.
+- O ZIP original foi preservado privadamente. O JSON separado solicitado não foi encontrado; o backup incorporado ao ZIP foi recuperado sem alterações.
+- Backup recuperado: 389 projetos e 389 IDs distintos. Biblioteca: 771 referências, distribuídas em 169/169/169/132/132 nas páginas 49/62/79/92/93.
+- SHA-256 do ZIP, do JSON e de cada projeto registrados antes das alterações e conferidos novamente. A biblioteca pública é integralmente igual à original.
+- Nenhum desenho pessoal, backup ou credencial integra o repositório, o pacote público ou o artefato de Pages.
 
-Os testes de funções JavaScript utilizam DOM/canvas e persistência simulados. Não validam IndexedDB, renderização visual ou instalação PWA em um navegador real.
+## Testes locais aprovados
 
-## Preparado, ainda não executado
+Doze testes foram aprovados: cinco estáticos, quatro de funções JavaScript e três cenários completos de navegador. Os testes com dados pessoais usam somente cópias e perfis temporários, fora do repositório. O perfil real do usuário não foi alterado.
 
-- Playwright: desktop/Chromium, iPhone/WebKit e Android/Chromium.
-- Importação e comparação em IndexedDB real, persistência após encerrar e reabrir o perfil, exportação/reimportação, offline e atualização com Service Worker real.
-- Execução do workflow no GitHub, implantação em Pages e conferência do aplicativo publicado.
-- Instalação em aparelhos físicos e testes com caneta ativa.
+| Ambiente | Resultado |
+| --- | --- |
+| Desktop / Chromium | Aprovado |
+| Android emulado / Chromium | Aprovado |
+| iPhone emulado / WebKit | Aprovado |
+| Funções do editor / JavaScriptCore | 4 testes aprovados |
+| Estrutura, privacidade e comparação dos originais | 5 testes aprovados |
 
-A tentativa de iniciar a suíte de navegador foi interrompida antes de qualquer cenário: `ModuleNotFoundError: No module named 'playwright'`. Nenhum resultado dessa suíte foi considerado aprovado.
+Os três cenários de navegador verificaram:
 
-## Bloqueio observado
+1. Primeira abertura sem projetos pessoais incorporados.
+2. Importação local do backup e comparação integral dos 389 projetos com a origem.
+3. Abertura de FE/VE → EI e navegação para FE/VE → XE/JE, sem criar um registro apenas ao abrir a referência.
+4. Proporção do canvas, orientação vertical/horizontal, coordenadas com zoom e modo ampliado.
+5. Traço com pontos brutos, borracha com conferência dos pixels apagados, máscara SVG, desfazer e refazer.
+6. Bloqueio de navegação e atualização durante uma falha simulada de gravação; recuperação posterior sem manter o erro antigo.
+7. Rejeição de importação inválida sem alterações parciais.
+8. Exportação e reimportação sem perda de campos.
+9. Encerramento e reabertura do perfil, com os dados no IndexedDB.
+10. Reabertura offline pelo Service Worker.
+11. Instalação de uma versão de teste no servidor temporário, aviso de atualização, gravação verificada, recarga e restauração do projeto aberto, mantendo todos os registros.
 
-As chamadas de terminal desta sessão não puderam criar sockets: `PermissionError: [Errno 1] Operation not permitted`. A consulta HTTPS ao GitHub não resolveu o host no ambiente restrito. Git está disponível; GitHub CLI, Node.js e Playwright não foram encontrados. O usuário informou que o seletor do Codex já está em Full access; a execução observada continua restrita.
+Sintaxe JavaScript validada em Node.js; scripts Python compilados e script shell verificado. Ferramentas locais: Node.js 22.23.5, Python 3.12 e Playwright 1.65.3, com Chromium e WebKit instalados pelo Playwright.
 
-Nenhum repositório remoto foi criado, alterado ou publicado nesta etapa. O workflow está preparado, sem execução confirmada. Não há URL de produção nem release confirmada. É necessário restabelecer a execução com rede e os navegadores de teste, confirmar a autenticação do GitHub e executar as etapas pendentes antes de considerar a implantação concluída.
+## Publicação e verificação
+
+O workflow `.github/workflows/deploy.yml` valida código, executa a suíte com dados sintéticos, prepara somente os arquivos públicos e implanta no GitHub Pages. Depois da implantação, abre a URL em Chromium, confirma a versão e testa a reabertura offline em um perfil limpo.
+
+- Repositório: https://github.com/cesarcsmn/taquilab-touch
+- Aplicativo: https://cesarcsmn.github.io/taquilab-touch/
+- Execuções e resultado efetivo da implantação: https://github.com/cesarcsmn/taquilab-touch/actions
+
+A entrega final deve confirmar o resultado de Actions e a abertura real da URL; os links acima identificam o destino e não substituem essa conferência.
+
+## Limitações
+
+- Emulação não substitui instalação e uso em um iPhone ou Android físico. Esses testes, assim como a pressão de canetas ativas reais, dependem dos aparelhos.
+- O navegador pode negar persistência ou impor quota. As cópias de segurança locais compartilham a quota do navegador; mantenha um JSON externo.
+- Um encerramento abrupto durante um gesto ainda não concluído não permite garantir sua gravação. Gestos concluídos são enviados imediatamente à persistência.
+- A cópia do fallback localStorage é conservadora, sem apagar os dados antigos; o ambiente real de uma instalação antiga deve ser preservado ao diagnosticar qualquer falha específica.
+
+O bloqueio de rede observado na etapa inicial foi resolvido na retomada. As limitações anteriores de ausência de Playwright e de servidor local não se aplicam aos resultados de navegador registrados acima.

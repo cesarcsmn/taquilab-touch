@@ -55,7 +55,7 @@ function finishPointer(){if(activePointer!==null)canvasPointerUp({pointerId:acti
 async function flushSave(){
  finishPointer();
  try{await savePromise;}catch(error){if(!dirty)throw error;}
- if(project&&dirty){const p=clone(project),rev=revision;await storagePut(p);if(project?.id===p.id&&revision===rev){dirty=false;saveError=null;editedIds.add(p.id);$('saveLabel').textContent='Salvo e verificado neste aparelho';}}
+ if(project&&dirty){const p=clone(project),rev=revision;await storagePut(p);if(project?.id===p.id&&revision===rev){dirty=false;saveError=null;savePromise=Promise.resolve();editedIds.add(p.id);$('saveLabel').textContent='Salvo e verificado neste aparelho';}}
  await TouchStore.idle();
  if(dirty||saveError)throw saveError||Error('Há alterações ainda não persistidas.');
 }
@@ -163,7 +163,7 @@ async function importFile(file){
    }
   }else throw Error('Formato desconhecido. Aceito: backup Touch, calibração v3, biblioteca ou ligações Scolástico.');
   TouchStore.validateProjects(arr);
-  await selectionQueue;await flushSave();
+  await selectionQueue.catch(()=>{});await flushSave();
   const before=await storageAll(),ids=new Set(before.map(p=>p.id));
   const conflicts=arr.filter(p=>ids.has(p.id));
   // First confirmation imports only missing IDs. Overwriting needs its own explicit choice.

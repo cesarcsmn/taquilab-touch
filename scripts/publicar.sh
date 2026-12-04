@@ -65,25 +65,33 @@ if gh api "repos/$task_repo/pages" > "$task_tmp/pages.json" 2>/dev/null; then
 else
   gh api --method POST "repos/$task_repo/pages" -f build_type=workflow > /dev/null
 fi
-gh workflow run deploy.yml --repo "$task_repo" --ref main
 task_run=''
-for attempt in {1..20}; do
-  task_run="$(gh run list --repo "$task_repo" --workflow deploy.yml --branch main --event workflow_dispatch --json databaseId,headSha --jq "map(select(.headSha == \"$task_sha\"))[0].databaseId // empty")"
+for attempt in {1..10}; do
+  task_run="$(gh api --method GET "repos/$task_repo/actions/runs" -f head_sha="$task_sha" -f event=push --jq '.workflow_runs | map(select(.path == ".github/workflows/deploy.yml"))[0].id // empty')"
   [[ -n "$task_run" ]] && break
   sleep 3
 done
+if [[ -z "$task_run" ]]; then
+  gh workflow run deploy.yml --repo "$task_repo" --ref main
+  for attempt in {1..20}; do
+    task_run="$(gh run list --repo "$task_repo" --workflow deploy.yml --branch main --event workflow_dispatch --json databaseId,headSha --jq "map(select(.headSha == \"$task_sha\"))[0].databaseId // empty")"
+    [[ -n "$task_run" ]] && break
+    sleep 3
+  done
+fi
 [[ -n "$task_run" ]] || { echo 'Workflow enviado, mas o identificador ainda não foi localizado.' >&2; exit 1; }
 gh run watch "$task_run" --repo "$task_repo" --exit-status
 task_url="$(gh api "repos/$task_repo/pages" --jq .html_url)"
+task_url="${task_url%/}/"
 curl --fail --silent --show-error --retry 8 --retry-delay 5 "$task_url" -o "$task_tmp/index.html"
-curl --fail --silent --show-error "$task_url/manifest.webmanifest" -o "$task_tmp/manifest.json"
+curl --fail --silent --show-error "${task_url}manifest.webmanifest" -o "$task_tmp/manifest.json"
 "$task_python" - "$task_tmp/index.html" "$task_tmp/manifest.json" "$task_version" <<'PY'
 import json,sys
 assert f'TaquiLab Touch {sys.argv[3]}' in open(sys.argv[1]).read(), 'A página publicada não está na versão esperada.'
 assert json.load(open(sys.argv[2]))['version']==sys.argv[3]
 PY
 for asset in app.js storage.js pwa.js library.js sw.js styles.css icon-192.png icon-512.png; do
-  curl --fail --silent --show-error "$task_url/$asset" -o /dev/null
+  curl --fail --silent --show-error "${task_url}$asset" -o /dev/null
 done
 "$task_python" scripts/smoke.py "$task_url" "$task_version"
 cat > "$task_tmp/release.md" <<EOF

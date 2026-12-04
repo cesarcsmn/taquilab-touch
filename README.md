@@ -4,6 +4,10 @@ Editor de taquigramas de Scolástico para dedo, mouse e caneta. Mantém o editor
 
 A biblioteca contém 771 referências: páginas 49, 62 e 79 com 169 células cada; páginas 92 e 93 com 132 cada. Os desenhos pessoais são importados e armazenados somente no dispositivo. O pacote público não contém projetos pessoais nem o backup de 389 projetos.
 
+- Aplicativo: https://cesarcsmn.github.io/taquilab-touch/
+- Repositório: https://github.com/cesarcsmn/taquilab-touch
+- Resultados de implantação: https://github.com/cesarcsmn/taquilab-touch/actions
+
 ## Estrutura
 
 | Caminho | Conteúdo |

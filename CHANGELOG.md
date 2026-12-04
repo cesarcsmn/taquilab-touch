@@ -6,6 +6,7 @@
 - Removido o backup pessoal incorporado do conteúdo público; importação local mantém os 389 projetos e seus campos originais.
 - Mantido o banco de projetos existente. Gravações serializadas, confirmação da transação e conferência dos dados gravados.
 - Cópias locais verificadas antes de importação, cópia do fallback antigo e atualização; erros bloqueiam operações dependentes da gravação.
+- Recuperação após erro temporário de gravação libera importações e atualizações somente depois de uma nova gravação confirmada, sem manter promessas rejeitadas no estado do editor.
 - Importação atômica com validação prévia e escolha explícita sobre IDs já existentes, sem recalcular traços importados.
 - Corrigidos encerramento de ponteiro, último ponto do gesto, tratamento de captura perdida, eventos coalescidos e atualização imediata após traços.
 - Proporção fixa 600:440, cálculo de coordenadas pelo canvas real, ajuste de modo ampliado, orientação e áreas seguras.

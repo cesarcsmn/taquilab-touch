@@ -125,11 +125,13 @@ class JavaScriptTests(unittest.TestCase):
     def test_failed_save_blocks_navigation_and_update(self):
         self.run_async('''
           await chooseProject(SC_CELLS[0][0]);const initial=activeId;
-          project.notes='teste';TouchStore.put=async()=>{throw Error('Falha simulada');};
+          project.notes='teste';const realPut=TouchStore.put;TouchStore.put=async()=>{throw Error('Falha simulada');};
           autoSave();let blocked=false;try{await chooseProject(SC_CELLS[1][0]);}catch{blocked=true;}
           assert(blocked&&activeId===initial&&dirty,'Navegação perdeu edição');
           blocked=false;try{await prepareUpdate();}catch{blocked=true;}
           assert(blocked,'Atualização permitida sem salvar');
+          TouchStore.put=realPut;await flushSave();await prepareUpdate();
+          assert(!dirty&&!saveError,'Recuperação após falha de gravação');
         ''')
 
     def test_private_projects_unchanged_on_open(self):

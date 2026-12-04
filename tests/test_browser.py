@@ -179,7 +179,7 @@ class BrowserTests(unittest.TestCase):
                 self.assertAlmostEqual(page.locator('#drawCanvas').evaluate('(c)=>c.getBoundingClientRect().width/c.getBoundingClientRect().height'), 600/440, delta=.015)
                 page.locator('#showFocus').click()
                 # A failed save blocks navigation and safe updates; the drawing remains in memory.
-                page.evaluate("window.realPut=TouchStore.put;TouchStore.put=()=>Promise.reject(Error('Falha simulada de armazenamento'))")
+                page.evaluate("()=>{window.realPut=TouchStore.put;TouchStore.put=()=>Promise.reject(Error('Falha simulada de armazenamento'));}")
                 self.draw_failure(page, pointer)
                 self.assertFalse(page.evaluate("(async()=>{try{await chooseProject(SC_CELLS[0][0]);return true;}catch{return false;}})()"))
                 self.assertEqual(page.evaluate('activeId'), pending)
@@ -219,7 +219,7 @@ class BrowserTests(unittest.TestCase):
                 page.wait_for_function('pwaRegistration.waiting && !document.getElementById("updateNotice").hidden', timeout=30000)
                 last_id = page.evaluate('activeId')
                 page.locator('#applyUpdate').click()
-                page.wait_for_function('(v)=>APP_VERSION===v && appLoaded && project', arg=test_version, timeout=30000)
+                page.wait_for_function('(v)=>typeof APP_VERSION!=="undefined" && APP_VERSION===v && typeof appLoaded!=="undefined" && appLoaded && project', arg=test_version, timeout=30000)
                 self.assertEqual(page.evaluate('activeId'), last_id)
                 self.assertEqual({p['id']: p for p in page.evaluate('storageAll()')}, before)
                 self.assertFalse(page.evaluate('(async()=>{const ks=await caches.keys();return ks.some(k=>k.startsWith("taquilab-touch:")&&!k.endsWith(APP_VERSION));})()'))
