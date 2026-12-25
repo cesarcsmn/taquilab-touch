@@ -76,13 +76,15 @@ const TouchStore = (() => {
         const store = tx.objectStore(storeName);
         const fail = error => { failure = error; tx.abort(); };
         const put = item => {
-          const saved = store.put(item);
-          saved.onsuccess = () => {
-            const check = store.get(item.id);
-            check.onsuccess = () => {
-              if (stable(check.result) !== stable(item)) fail(Error('A verificação dos dados gravados falhou.'));
+          try {
+            const saved = store.put(item);
+            saved.onsuccess = () => {
+              const check = store.get(item.id);
+              check.onsuccess = () => {
+                if (stable(check.result) !== stable(item)) fail(Error('A verificação dos dados gravados falhou.'));
+              };
             };
-          };
+          } catch (error) { fail(error); }
         };
         for (const item of items) {
           if (onlyMissing) {
@@ -126,15 +128,78 @@ const TouchStore = (() => {
     return items;
   }
 
-  async function snapshot(reason, projects) {
+  async function snapshot(reason, projects, legacySource) {
     const original = JSON.parse(JSON.stringify(projects === undefined ? await read('projects') : projects));
     const item = {
       id: new Date().toISOString() + '-' + Math.random().toString(36).slice(2),
       reason, schema: 'taquilab.touch.bundle.v1', version: APP_VERSION,
       exportedAt: new Date().toISOString(), projects: original
     };
+    if (legacySource) item.legacySource = JSON.parse(JSON.stringify(legacySource));
     await commit(safety, 'snapshots', [item]);
     return item;
+  }
+
+  // Opening an absent source is aborted during creation; no old database is deleted.
+  function openExisting(name) {
+    return new Promise((resolve, reject) => {
+      let absent = false;
+      const request = indexedDB.open(name);
+      request.onupgradeneeded = () => { absent = true; request.transaction.abort(); };
+      request.onerror = () => absent ? resolve(null) : reject(request.error);
+      request.onblocked = () => reject(Error('Feche as outras janelas do TaquiLab para recuperar os dados anteriores.'));
+      request.onsuccess = () => resolve(request.result);
+    });
+  }
+
+  async function copyLegacy(source, items) {
+    if (!items.length) return;
+    validateProjects(items);
+    const existing = new Map((await read('projects')).map(p => [p.id, p]));
+    const missing = [], receipts = [];
+    for (const original of items) {
+      const receiptId = 'migration:' + source + ':' + original.id;
+      const value = stable(original), receipt = await read('settings', receiptId, safety);
+      // Do not reimport a stale source after the recovered drawing has been edited.
+      if (receipt?.value?.sourceValue === value && existing.has(receipt.value.targetId)) continue;
+      let item = original;
+      if (existing.has(item.id) && stable(existing.get(item.id)) !== stable(item)) {
+        // A collision keeps both drawings. Repeated migration finds the same copy.
+        let suffix = 1;
+        do {
+          item = { ...original, id: 'recovered:' + source + ':' + original.id + ':' + suffix++ };
+        } while (existing.has(item.id) && stable(existing.get(item.id)) !== stable(item));
+      }
+      if (!existing.has(item.id)) { missing.push(item); existing.set(item.id, item); }
+      receipts.push({ id: receiptId, value: { sourceValue: value, targetId: item.id } });
+    }
+    if (missing.length) {
+      await snapshot('antes-da-recuperacao-' + source, [...await read('projects'), ...missing], { name: source, projects: items });
+      await commit(database, 'projects', missing, true);
+    }
+    if (receipts.length) await commit(safety, 'settings', receipts);
+  }
+
+  async function migrateLegacy() {
+    const groups = new Map([['localStorage-touch', []], ['localStorage-assist07', []]]);
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      const source = key?.startsWith('taquilab.touch.') ? 'localStorage-touch' :
+        key?.startsWith('taquilab.assist07.') ? 'localStorage-assist07' : null;
+      if (source) {
+        try { groups.get(source).push(JSON.parse(localStorage.getItem(key))); }
+        catch { throw Error('Dados antigos inválidos. Preserve o armazenamento para recuperação.'); }
+      }
+    }
+    for (const [source, items] of groups) await copyLegacy(source, items);
+    const previous = await openExisting('taquilab-assist07');
+    if (previous) {
+      try {
+        if (previous.objectStoreNames.contains('projects')) {
+          await copyLegacy('assist07', await read('projects', undefined, previous));
+        }
+      } finally { previous.close(); }
+    }
   }
 
   async function open() {
@@ -142,27 +207,7 @@ const TouchStore = (() => {
     await writerLock();
     database = await openDatabase(NAME, [['projects', 'id']]);
     safety = await openDatabase(SAFETY, [['snapshots', 'id'], ['settings', 'id']]);
-    if (writable) {
-      const old = [];
-      // Copy the former localStorage fallback only after a durable safety copy.
-      try {
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (key && key.startsWith('taquilab.touch.')) old.push(JSON.parse(localStorage.getItem(key)));
-        }
-      } catch (error) {
-        if (error instanceof SyntaxError) throw Error('Dados antigos inválidos. Preserve o armazenamento para recuperação.');
-      }
-      if (old.length) {
-        validateProjects(old);
-        const existing = new Set((await read('projects')).map(p => p.id));
-        const missing = old.filter(p => !existing.has(p.id));
-        if (missing.length) {
-          await snapshot('antes-da-copia-localStorage', [...await read('projects'), ...missing]);
-          await commit(database, 'projects', missing, true);
-        }
-      }
-    }
+    if (writable) await migrateLegacy();
     return database;
   }
 

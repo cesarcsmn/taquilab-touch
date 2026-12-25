@@ -48,3 +48,13 @@ body.focus-mode .tools{left:max(8px,env(safe-area-inset-left));right:max(8px,env
 .layout{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
 @media(max-height:500px) and (orientation:landscape){body.focus-mode .tools{max-height:34vh}.top{position:relative}}
 @supports not (height:100dvh){body.focus-mode .paper canvas{width:min(100vw,calc((100vh - var(--focus-tools) - 32px)*600/440))}}
+
+#assist{margin:12px 16px;padding:12px;border:1px solid #91b5b0;border-radius:12px;background:#f2faf7}
+.assist-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:6px 0}
+#assist button,#parts label{min-height:44px;border:1px solid #8ba9a6;border-radius:8px;padding:10px;background:white;color:#153b43}
+#assist button:disabled{opacity:.5}#assist .primary{background:#0d746e;color:white}
+#assist progress{max-width:100%;width:180px;accent-color:#0d746e}
+#totalDone,#tip{font-size:.8rem}#tip{line-height:1.5;margin:8px 0 0}
+#parts{display:flex;flex-wrap:wrap;gap:8px}#parts label{display:flex;align-items:center;gap:6px;cursor:pointer}
+#parts input{width:20px;height:20px}#assistWidth{max-width:160px;vertical-align:middle}
+@media(max-width:600px){#assist{margin:10px}#totalDone{flex-basis:100%}}

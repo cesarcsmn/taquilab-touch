@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / 'public'
 ASSETS = {
     'index.html', 'styles.css', 'version.js', 'library.js', 'storage.js',
-    'pwa.js', 'app.js', 'sw.js', 'manifest.webmanifest', 'icon-192.png',
+    'pwa.js', 'app.js', 'suggest.js', 'assist.js', 'sw.js', 'manifest.webmanifest', 'icon-192.png',
     'icon-512.png', 'maskable-192.png', 'maskable-512.png', 'apple-touch-icon.png',
     '.nojekyll'
 }

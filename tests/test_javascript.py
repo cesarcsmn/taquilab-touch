@@ -73,7 +73,7 @@ class JavaScriptTests(unittest.TestCase):
         globalThis.confirm=()=>true;
         globalThis.memory=new Map();
         '''
-        source = '\n'.join((PUBLIC / name).read_text() for name in ['version.js', 'library.js', 'storage.js', 'pwa.js', 'app.js'])
+        source = '\n'.join((PUBLIC / name).read_text() for name in ['version.js', 'library.js', 'storage.js', 'pwa.js', 'suggest.js', 'assist.js', 'app.js'])
         source = source.removesuffix('startup();\n')
         self.evaluate(mocks + source + '''
           TouchStore.get=async id=>memory.has(id)?clone(memory.get(id)):null;
@@ -148,6 +148,67 @@ class JavaScriptTests(unittest.TestCase):
           for(const p of privatePack.projects)await chooseProject(p.id);
           assert(TouchStore.stable(await storageAll())===before,'Abertura alterou desenhos');
           assert(activeId===privatePack.projects.at(-1).id,'Último registro');
+        ''')
+
+    def test_assisted_selection_accept_undo_and_redo(self):
+        self.run_async('''
+          await chooseProject(SC_CELLS[0][0]);
+          const original=TouchStore.stable(project),guide=TouchStore.stable(project.guide);
+          beginPreview();assert(preview,'Prévia não abriu');
+          assert(TouchStore.stable(project)===original,'Prévia alterou o projeto');
+          assert(memory.size===0,'Prévia persistiu desenho');
+          selectedParts.clear();acceptProposal();assert(project.actions.length===0,'Aceitou sem seleção');
+          selectedParts.add(0);$('assistWidth').value='7';
+          const expected=proposal();acceptProposal();await flushSave();
+          assert(project.actions.length===1&&project.actions[0].width===7,'Seleção/espessura');
+          assert(TouchStore.stable(project.actions)===TouchStore.stable(expected),'Traços diferentes da prévia');
+          assert(TouchStore.stable(project.guide)===guide,'Aceitação alterou a referência');
+          assert(filled.size===1,'Progresso não atualizado');
+          const accepted=TouchStore.stable(project.actions);beginPreview();acceptProposal();
+          assert(TouchStore.stable(project.actions)===accepted,'Sobrescreveu desenho existente');
+          assert(svgArtwork().includes('stroke-width="7"'),'SVG não inclui sugestão');
+          performUndo();await flushSave();assert(!filled.size&&project.actions.length===0,'Desfazer');
+          performRedo();await flushSave();assert(filled.size===1,'Refazer progresso');
+          assert(TouchStore.stable(project.actions)===accepted,'Refazer alterou coordenadas');
+          appLoaded=true;filterPage='todo';renderLibrary();
+          assert(libraryMatches.length===770&&!libraryMatches.includes(activeId),'Filtro de pendências');
+          await nextAssistedPending();assert(activeId===SC_CELLS[1][0],'Próxima pendência');
+        ''')
+
+    def test_assisted_alignment_and_existing_drawings(self):
+        self.run_async('''
+          await chooseProject(SC_CELLS[0][0]);selectedParts=new Set([0]);$('assistWidth').value='4';
+          const [u,v]=drafts[activeId][1][0][0];
+          for(const rotation of [0,90,-15,180])for(const flipX of [false,true])for(const flipY of [false,true]){
+            project.guide={...project.guide,x:123,y:234,scale:3.75,rotation,flipX,flipY};
+            const g=project.guide,a=rotation*Math.PI/180,x=v*g.scale*(flipX?-1:1),y=-u*g.scale*(flipY?-1:1);
+            const p=proposal()[0].points[0];
+            assert(Math.abs(p.x-(g.x+x*Math.cos(a)-y*Math.sin(a)))<.001,'Alinhamento X');
+            assert(Math.abs(p.y-(g.y+x*Math.sin(a)+y*Math.cos(a)))<.001,'Alinhamento Y');
+          }
+          for(const action of [
+            {type:'pen',width:3,points:[{x:20,y:20,p:.7}]},
+            {type:'erase',width:8,points:[{x:20,y:20,p:.7}]}]){
+            project.actions=[action];const before=TouchStore.stable(project);preview=false;
+            beginPreview();acceptProposal();
+            assert(!preview&&TouchStore.stable(project)===before,'Alterou desenho anterior');
+          }
+          project.actions=[];project.baseHidden=false;beginPreview();assert(!preview,'Substituiu vetor visível');
+        ''')
+
+    def test_smooth_last_preserves_raw_points_pressure_and_undo(self):
+        self.run_async('''
+          await chooseProject(SC_CELLS[0][0]);
+          project.actions=[{type:'pen',width:6,pressure:true,annotation:'preserve',
+            points:[{x:100,y:100,p:.4},{x:130,y:180,p:.9},{x:180,y:100,p:.6}]}];
+          const original=TouchStore.stable(project.actions),raw=clone(project.actions[0].points);
+          smoothLastStroke();await flushSave();const edited=TouchStore.stable(project.actions);
+          assert(TouchStore.stable(project.actions[0].rawPoints)===TouchStore.stable(raw),'Pontos originais');
+          assert(project.actions[0].points[1].p===.9&&project.actions[0].pressure,'Pressão');
+          assert(project.actions[0].width===6&&project.actions[0].annotation==='preserve','Propriedades adicionais');
+          assert(project.actions[0].points[1].y!==raw[1].y,'Suavização não aplicada');
+          performUndo();await flushSave();assert(TouchStore.stable(project.actions)===original,'Desfazer suavização');
+          performRedo();await flushSave();assert(TouchStore.stable(project.actions)===edited,'Refazer suavização');
         ''')
 
     def test_cancelled_pointer_keeps_last_guide_position(self):

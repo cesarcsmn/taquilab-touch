@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## 0.7 — Vetorização Assistida
+
+- Integradas as 771 sugestões do pacote 0.7 à base 0.6.2, mantendo os recortes originais, as variações contextuais e a gravação verificada.
+- Prévia laranja temporária, seleção de trechos, espessura ajustável, aceitação explícita e Desfazer/Refazer. Desenhos existentes bloqueiam sugestões; não há substituição automática.
+- Mantidas também as opções do pacote recebido para suavizar o último traço e exportar PNG com referência, preservando pontos brutos e histórico.
+- Corrigido o aborto explícito da transação quando uma gravação lança exceção síncrona, permitindo recuperar a migração sem perda.
+- Contador por referências com caneta, filtro de pendências de traçado e navegação circular, sem remover os critérios anteriores por registro salvo.
+- Mantidos o banco `taquilab-touch-0.1`, as estruturas v1 e a identidade da instalação. Recuperação não destrutiva de `taquilab-assist07` e dos dois prefixos antigos de localStorage, com verificação, cópia local e recibos idempotentes.
+- Colisões preservam as duas versões como projetos separados. Todos os dados de origem ficam intactos; o backup completo inclui os projetos recuperados.
+- Cache e service worker 0.7, com remoção restrita aos caches deste aplicativo e escopo.
+- Testes para assistência, migração com colisões, idempotência após edição, exportações e atualização real desde 0.6.2.
+- Publicação restrita ao repositório e configuração existentes; removida do script a possibilidade de criar outro repositório.
+
 ## 0.6.2 — referências originais do PDF
 
 - Restauradas `initialGuide()`, `ghostImageForCell()`, `makeInkGuide()`, `drawGuide()` e `transformGuide()` a partir dos arquivos recuperados do APK 0.4, mantendo a arquitetura atual do PWA.

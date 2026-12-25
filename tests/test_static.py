@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import unittest
 
@@ -34,6 +35,28 @@ class StaticTests(unittest.TestCase):
         self.assertNotIn('deleteDatabase', source)
         self.assertNotIn('localStorage.clear', source)
         self.assertNotIn('seedData', (PUBLIC / 'app.js').read_text())
+
+    def test_assisted_data_and_installed_identity(self):
+        source = (PUBLIC / 'suggest.js').read_text()
+        drafts = json.loads(source.split('const drafts=', 1)[1].strip().removesuffix(';'))
+        self.assertEqual(set(drafts), {cell[0] for cell in library()})
+        labels = {cell[3] + ' → ' + cell[4] for cell in library()}
+        for width, parts, label in drafts.values():
+            self.assertTrue(1 <= width <= 22)
+            self.assertIn(label, labels)
+            self.assertTrue(parts)
+            for points in parts:
+                self.assertTrue(len(points) >= 2)
+                self.assertTrue(all(len(point) == 2 and all(isinstance(v, (int, float)) for v in point) for point in points))
+        self.assertNotIn('const seed', source)
+        previous = json.loads(subprocess.check_output(
+            ['git', '-c', f'safe.directory={ROOT}', 'show', 'backup-pre-v0.7:public/manifest.webmanifest'], cwd=ROOT))
+        current = json.loads((PUBLIC / 'manifest.webmanifest').read_text())
+        for key in ['id', 'start_url', 'scope', 'short_name', 'icons']:
+            self.assertEqual(current[key], previous[key])
+        original_library = subprocess.check_output(
+            ['git', '-c', f'safe.directory={ROOT}', 'show', 'backup-pre-v0.7:public/library.js'], cwd=ROOT)
+        self.assertEqual((PUBLIC / 'library.js').read_bytes(), original_library)
 
     def test_private_originals_if_supplied(self):
         backup = os.environ.get('TAQUILAB_TEST_BACKUP')

@@ -109,8 +109,14 @@ class ReferenceTests(unittest.TestCase):
         self.compare_renderer('iphone')
 
     def test_upgrade_from_061_preserves_every_project(self):
+        self.check_upgrade('v0.6.1', '0.6.1')
+
+    def test_upgrade_from_062_preserves_every_project(self):
+        self.check_upgrade('backup-pre-v0.7', '0.6.2')
+
+    def check_upgrade(self, tag, previous_version):
         helper = self.helper()
-        old = subprocess.check_output(['git', '-c', f'safe.directory={ROOT}', 'archive', 'v0.6.1', 'public'], cwd=ROOT)
+        old = subprocess.check_output(['git', '-c', f'safe.directory={ROOT}', 'archive', tag, 'public'], cwd=ROOT)
         with local_site() as (root, site, url):
             shutil.rmtree(site)
             site.mkdir()
@@ -124,7 +130,7 @@ class ReferenceTests(unittest.TestCase):
                 page = context.new_page()
                 page.on('dialog', lambda dialog: dialog.accept())
                 helper.ready(page, url)
-                self.assertEqual(page.evaluate('APP_VERSION'), '0.6.1')
+                self.assertEqual(page.evaluate('APP_VERSION'), previous_version)
                 pack = fixture()
                 page.locator('#jsonFile').set_input_files({'name': 'copia-local.json', 'mimeType': 'application/json', 'buffer': json.dumps(pack).encode()})
                 page.wait_for_function('editedIds.size===389 && !interactionBusy')

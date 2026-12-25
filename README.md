@@ -1,4 +1,4 @@
-# TaquiLab Touch 0.6.2 PWA
+# TaquiLab Touch 0.7 PWA — Vetorização Assistida
 
 Editor de taquigramas de Scolástico para dedo, mouse e caneta. Mantém o editor da versão 0.6, com os recortes originais do PDF como guia azul, desenho e borracha, desfazer/refazer, guias, navegação, variações contextuais e exportação de SVG, PNG e JSON.
 
@@ -8,6 +8,25 @@ A biblioteca contém 771 referências: páginas 49, 62 e 79 com 169 células cad
 - Repositório: https://github.com/cesarcsmn/taquilab-touch
 - Resultados de implantação: https://github.com/cesarcsmn/taquilab-touch/actions
 
+
+## Vetorização assistida 0.7
+
+Selecione uma célula vazia e toque em **Sugerir traço**. O laranja é uma prévia temporária das linhas centrais do recorte do PDF; o azul continua sendo a imagem original. Marque os trechos desejados, ajuste a espessura e toque em **Aceitar seleção**. A aceitação acrescenta traços editáveis com pontos brutos, participa de Desfazer/Refazer e pode ser exportada em SVG, PNG e JSON. A prévia não entra no backup nem nas exportações até ser aceita. Confira laços, cruzamentos, ordem e sentido dos trechos. **Suavizar último traço** aplica o ajuste escolhido somente por ação explícita, preserva os pontos originais e permite desfazer/refazer. **PNG com referência** exporta a composição com a guia azul; **PNG sem referência** e SVG conservam somente o desenho.
+
+A assistência fica bloqueada quando há qualquer ação anterior de caneta ou borracha, um vetor antigo visível, outra janela editando ou uma operação de gravação/importação em andamento. Nunca substitui um desenho existente. A espessura e a direção sugeridas são estimativas pré-calculadas; novos desenhos não treinam o modelo. `suggest.js` contém apenas as sugestões dos recortes e rótulos públicos das tabelas, sem projetos pessoais incorporados.
+
+O contador mostra quantas das 771 referências têm ao menos um traço de caneta. Notas ou ajustes de guia sem desenho continuam pendentes de traçado; variações e cópias recuperadas não aumentam o total das referências. Borracha não reduz esse contador enquanto houver ações de caneta no histórico do projeto. O filtro **Pendentes de traçado** e **Próxima pendência** seguem esse critério. Os filtros e a navegação anteriores por registro salvo continuam disponíveis.
+
+## Armazenamento e recuperação na 0.7
+
+A versão integrada mantém `taquilab-touch-0.1` / `projects`, versão 1, e o auxiliar `taquilab-touch-safety-v1` / `snapshots` e `settings`. A atualização de 0.6.2 não move, converte nem regrava os projetos existentes. O pacote 0.7 recebido usava outro banco, `taquilab-assist07`, que sozinho não acessaria os desenhos anteriores.
+
+Quando houver dados no banco `taquilab-assist07` / `projects` ou nas chaves `taquilab.touch.*` e `taquilab.assist07.*` do localStorage, a aplicação os recupera automaticamente para o banco mantido, depois de salvar e conferir uma cópia local. As origens não são apagadas nem alteradas. IDs ausentes são copiados integralmente; conteúdo igual não é duplicado. Um ID com conteúdo diferente conserva a edição atual e ganha uma cópia independente em **Meus taquigramas**, identificada como recuperada. Somente o ID da cópia muda; o original completo também fica na cópia de segurança local.
+
+Recibos em `settings` registram a origem e o conteúdo copiado. Reabrir o aplicativo não duplica registros, inclusive depois de editar a cópia recuperada. Se a origem receber uma nova edição diferente, ela é preservada como outra cópia. As transações aguardam confirmação e verificam os dados gravados; falhas interrompem a recuperação sem apagar as origens. **Backup completo** inclui todos os projetos do banco mantido e as cópias recuperadas, além de eventual edição pendente em memória. Nenhum desses dados é enviado ao GitHub.
+
+O manifesto conserva `id`, `start_url`, `scope`, ícones e nome curto da instalação anterior. O service worker 0.7 inclui os arquivos da assistência no cache offline, espera **Salvar e atualizar** e remove somente caches antigos deste aplicativo e escopo. O cache legado sem escopo de 0.6 só é removido se todas as suas entradas pertencerem ao endereço deste aplicativo.
+
 ## Referências originais do PDF
 
 A versão 0.6.2 recupera a renderização do APK TaquiLab Touch 0.4. Usa os 771 WebP originais de `SC_CELLS[][8]`, sem vetorizá-los. A biblioteca é idêntica, byte a byte, ao `assets/data.js` recuperado.
@@ -15,7 +34,7 @@ A versão 0.6.2 recupera a renderização do APK TaquiLab Touch 0.4. Usa os 771 
 - O papel é convertido em transparência, mantendo a tinta do recorte em azul.
 - **Remover bordas do recorte** corresponde ao `guide.trim` original: retira a faixa periférica na máscara, sem cortar nem redimensionar a célula. Não seleciona um vetor.
 - A guia mantém as dimensões originais da célula e a área lógica de desenho de 600 × 440. Posição, escala, rotação, espelhamento e opacidade seguem as funções originais.
-- Novas referências usam o enquadramento de `initialGuide()` da versão 0.4. Os projetos já salvos mantêm integralmente os valores existentes; não há migração nem recentralização automática.
+- Novas referências usam o enquadramento de `initialGuide()` da versão 0.4. Os projetos já salvos mantêm integralmente os valores existentes; não há conversão de coordenadas nem recentralização automática.
 - **Mover referência**, os giros de 90°/5°, os ajustes de tamanho e o espelhamento atuam na foto. **Centralizar guia** restaura somente posição e escala, como na versão 0.4.
 - A referência fica separada dos traços editáveis. A borracha não apaga a guia, e ela não é incluída no SVG do desenho. O JSON preserva todos os parâmetros da guia.
 
@@ -26,6 +45,7 @@ O vetor antigo continua disponível no painel de consulta opcional para compatib
 | Caminho | Conteúdo |
 | --- | --- |
 | `public/index.html` e `styles.css` | Interface existente e ajustes de tela |
+| `public/assist.js` e `suggest.js` | Prévia, seleção de trechos, aceitação e sugestões das referências |
 | `public/app.js` | Editor, traços, guias, navegação e importação/exportação |
 | `public/library.js` | As 771 referências originais, sem desenhos pessoais |
 | `public/storage.js` | Persistência, verificação e cópias de segurança locais |
@@ -127,7 +147,7 @@ python3 -m venv .venv
 
 Os testes criam servidor e perfis temporários. Por padrão usam 389 projetos sintéticos; nunca utilizam o perfil real do navegador. Para conferir seu backup privado, defina `TAQUILAB_TEST_BACKUP` com o caminho externo do JSON. `TAQUILAB_ORIGINAL_HTML` permite comparar o backup e a biblioteca com o HTML original. Os dados privados não são copiados para o projeto nem enviados ao CI.
 
-A regressão das referências compara 1.542 bitmaps (771 células, com/sem remoção de bordas), composições e transformações com o código original do APK, em Chromium e WebKit. Um teste adicional atualiza a versão 0.6.1 para a atual, preservando registros, campos desconhecidos, ajustes e uma edição pendente.
+A regressão das referências compara 1.542 bitmaps (771 células, com/sem remoção de bordas), composições e transformações com o código original do APK, em Chromium e WebKit. Testes adicionais atualizam as versões 0.6.1 e 0.6.2 para a atual, preservando registros, campos desconhecidos, ajustes e uma edição pendente. Os cenários da assistência verificam também migração, colisões e repetição após editar os registros recuperados.
 
 Os cenários cobrem desktop/Chromium, iPhone/WebKit e Android/Chromium; importação, conferência integral, abertura de FE/VE → EI, próxima célula, coordenadas e orientação, traço, borracha, histórico, falha de gravação, reabertura do perfil, exportação/reimportação, offline e atualização em uma cópia temporária do site.
 
@@ -141,7 +161,7 @@ Requer Git, GitHub CLI autenticado e os testes completos aprovados. Autentique c
 
 Sem argumento, usa `CONTA_AUTENTICADA/taquilab-touch`. Para reutilizar outro repositório adequado, passe `OWNER/REPO` como único argumento. Se houver histórico remoto não integrado, o script para sem forçar push ou substituir commits.
 
-O script valida os arquivos, executa os testes, cria o ZIP público, prepara o commit, reutiliza ou cria o repositório, envia `main`, configura Pages com `build_type=workflow`, aciona e acompanha Actions, abre a URL publicada em navegador e cria a release. A lista permitida de arquivos de produção impede incluir backups no artefato.
+O script valida os arquivos, executa os testes, cria o ZIP público, prepara o commit, confirma o repositório e a configuração existentes, envia `main` e a tag de segurança, acompanha Actions e abre a URL publicada em navegador. Não cria repositórios, altera visibilidade, modifica a configuração de Pages ou cria releases. A lista permitida de arquivos de produção impede incluir backups no artefato.
 
 O workflow também executa ao enviar commits para `main` e aceita execução manual. Os testes e a conferência final usam a imagem oficial Playwright Python 1.65.3 com navegadores e bibliotecas já instalados, sem depender da instalação de pacotes Ubuntu a cada publicação. Tem permissões de escrita em Pages e emissão de identidade apenas no job de implantação; o código é lido com `contents: read`. Depois de implantar, abre a URL e testa a reabertura offline em um perfil limpo.
 
@@ -164,3 +184,9 @@ Não altere domínio ou caminho de uma instalação existente sem exportar e imp
 - Não é possível garantir a gravação de um gesto ainda em andamento se o sistema encerrar abruptamente o processo. Gestos concluídos são enviados imediatamente para persistência, e o editor tenta concluir a gravação ao ir para segundo plano.
 - Em navegadores com Web Locks, uma segunda janela abre sem edição para evitar gravações concorrentes. Em versões antigas sem essa API, use uma única janela por vez.
 - Alterações futuras de esquema devem manter cópia verificada e migração explícita. Esta versão mantém o formato `taquilab.touch.project.v1`.
+
+## Retornar à versão anterior à 0.7
+
+Exporte o **Backup completo** antes de qualquer retorno. A tag `backup-pre-v0.7` aponta para o commit `aae29b1`, versão 0.6.2 anterior a esta atualização. Para reverter mantendo o histórico, reverta o commit publicado da 0.7 com `git revert <commit-da-0.7>`, envie o novo commit para `main` e acompanhe o workflow existente. Isso restaura em conjunto aplicativo, lista de arquivos públicos e testes da versão anterior. A tag identifica o estado anterior para comparação e recuperação. A versão anterior entende o mesmo banco e os mesmos projetos, inclusive os traços aceitos, porque o schema JSON permanece v1. Não remova bancos, não limpe dados do site e não reinstale o aplicativo para atualizar ou retornar.
+
+O script `scripts/publicar.sh` valida os testes, usa somente `cesarcsmn/taquilab-touch`, confirma a configuração existente do Pages, envia a tag de segurança e a branch, acompanha a implantação e abre a URL publicada. Ele não cria repositórios nem altera a visibilidade ou a configuração do Pages.

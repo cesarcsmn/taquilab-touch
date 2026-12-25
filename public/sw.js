@@ -1,11 +1,11 @@
 'use strict';
 
-const SW_VERSION = '0.6.2';
+const SW_VERSION = '0.7';
 const CACHE_PREFIX = 'taquilab-touch:' + self.registration.scope + ':';
 const CACHE = CACHE_PREFIX + SW_VERSION;
 const ASSETS = [
   './index.html', './styles.css', './version.js', './library.js',
-  './storage.js', './pwa.js', './app.js', './manifest.webmanifest',
+  './suggest.js', './assist.js', './storage.js', './pwa.js', './app.js', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './maskable-192.png',
   './maskable-512.png', './apple-touch-icon.png'
 ];
@@ -19,9 +19,18 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(
-    keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE).map(key => caches.delete(key))
-  )).then(() => self.clients.claim()));
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith(CACHE_PREFIX) && key !== CACHE) await caches.delete(key);
+      // Exact legacy names only; the unscoped 0.6 cache must contain this app's URLs.
+      if (key === 'taquilab-07-' + self.registration.scope) await caches.delete(key);
+      if (key === 'taquilab-touch-v0.6-20261203') {
+        const entries = await (await caches.open(key)).keys();
+        if (entries.every(entry => entry.url.startsWith(self.registration.scope))) await caches.delete(key);
+      }
+    }
+    await self.clients.claim();
+  })());
   // Never open, modify or delete an IndexedDB database here.
 });
 

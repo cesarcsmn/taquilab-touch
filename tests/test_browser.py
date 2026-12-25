@@ -39,7 +39,7 @@ def fixture():
             'notes': 'Registro sintético de teste; não é desenho pessoal.',
             'metadata': {'extensionPreserved': True}, 'updatedAt': '2026-12-03T23:12:55.586Z'
         })
-    return {'schema': 'taquilab.touch.bundle.v1', 'version': version(), 'projects': projects}
+    return {'schema': 'taquilab.touch.bundle.v1', 'version': '0.6.2', 'projects': projects}
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -97,6 +97,7 @@ class BrowserTests(unittest.TestCase):
         if profile != 'iphone' and os.environ.get('CHROMIUM_EXECUTABLE'):
             options['executable_path'] = os.environ['CHROMIUM_EXECUTABLE']
         context = engine.launch_persistent_context(str(root / ('profile-' + profile)), **options)
+        context.set_default_timeout(30000)
         context.add_init_script("Object.defineProperty(navigator,'canShare',{value:()=>false,configurable:true});")
         return context
 
@@ -210,6 +211,13 @@ class BrowserTests(unittest.TestCase):
                 page.wait_for_function('appLoaded && project')
                 self.assertEqual({p['id']: p for p in page.evaluate('storageAll()')}, before)
                 context.set_offline(False)
+                # The update must preserve caches from other applications/scopes.
+                page.evaluate("""async()=>{
+                  await caches.open('unrelated-app');
+                  await caches.open('taquilab-touch:https://example.org/another/:0.6.2');
+                  await caches.open('taquilab-07-'+pwaRegistration.scope);
+                  await (await caches.open('taquilab-touch-v0.6-20261203')).put(new URL('./index.html',pwaRegistration.scope),new Response('legacy'));
+                }""")
                 # Install a distinct release in the temporary HTTP directory.
                 test_version = version() + '-teste'
                 for filename in ['index.html', 'manifest.webmanifest', 'version.js', 'sw.js']:
@@ -222,7 +230,13 @@ class BrowserTests(unittest.TestCase):
                 page.wait_for_function('(v)=>typeof APP_VERSION!=="undefined" && APP_VERSION===v && typeof appLoaded!=="undefined" && appLoaded && project', arg=test_version, timeout=30000)
                 self.assertEqual(page.evaluate('activeId'), last_id)
                 self.assertEqual({p['id']: p for p in page.evaluate('storageAll()')}, before)
-                self.assertFalse(page.evaluate('(async()=>{const ks=await caches.keys();return ks.some(k=>k.startsWith("taquilab-touch:")&&!k.endsWith(APP_VERSION));})()'))
+                cache_keys = page.evaluate('caches.keys()')
+                self.assertIn('unrelated-app', cache_keys)
+                self.assertIn('taquilab-touch:https://example.org/another/:0.6.2', cache_keys)
+                self.assertNotIn('taquilab-touch-v0.6-20261203', cache_keys)
+                scope = page.evaluate('pwaRegistration.scope')
+                self.assertNotIn('taquilab-07-' + scope, cache_keys)
+                self.assertEqual([key for key in cache_keys if key.startswith('taquilab-touch:' + scope)], ['taquilab-touch:' + scope + ':' + test_version])
                 self.assertEqual(errors, [])
             finally:
                 context.close()
