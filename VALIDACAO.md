@@ -34,6 +34,8 @@ A suíte contém 25 testes: 6 estáticos, 8 JavaScript, 3 fluxos gerais de naveg
 | Cache | Offline, atualização segura, remoção dos caches antigos do próprio aplicativo e preservação de caches de outros aplicativos e escopos |
 | Console e recursos | Cenários da assistência sem erros de console, exceções de página ou recursos HTTP ausentes |
 
+A comparação de bitmaps passa as duas imagens por superfícies de leitura idênticas e mantém igualdade exata dos pixels renderizados. Isso evita comparar o buffer já usado na tela com um buffer recém-criado, cujos valores de transparência podem ser arredondados de forma diferente pelo WebKit; a conversão de alpha é documentada em [MDN: putImageData](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/putImageData#data_loss_due_to_browser_optimization). Não há tolerância para diferenças no resultado visual. A integridade dos 771 arquivos de referência continua conferida byte a byte.
+
 As funções JavaScript também são exercitadas em JavaScriptCore com persistência simulada. Os testes de navegador usam IndexedDB, service worker, canvas e downloads reais em perfis temporários; não alteram o perfil pessoal do navegador.
 
 O backup privado histórico de 389 projetos foi usado adicionalmente para conferir importação, preservação integral, exportação/reimportação e atualização real desde 0.6.2. Seu campo `version` original é 0.4; isso não impede o uso na 0.6.2 nem na 0.7, porque o schema permanece v1. A biblioteca, os registros e os hashes dos arquivos privados são conferidos sem enviar esses dados ao CI.
@@ -66,7 +68,15 @@ Mantenha o mesmo ícone e endereço. Abra conectado, espere o aviso e toque em *
 
 ## Retornar à versão anterior
 
-Exporte o backup completo. Reverta o commit publicado da 0.7 com `git revert <commit-da-0.7>`, envie o novo commit para `main` e acompanhe o workflow existente. A tag `backup-pre-v0.7` identifica o estado anterior. A reversão deve restaurar em conjunto aplicativo, scripts de validação e testes, para manter a lista de arquivos públicos coerente. O service worker anterior tem outra versão de cache e pode ser recebido pelo mesmo processo de atualização. O banco e o schema dos desenhos permanecem compatíveis, inclusive para traços aceitos na 0.7. Nenhum banco deve ser apagado.
+Exporte o backup completo. Restaure o estado completo da tag `backup-pre-v0.7` em um novo commit, mantendo o histórico e a lista de arquivos públicos coerentes:
+
+```sh
+git restore --source=backup-pre-v0.7 --staged --worktree -- public scripts tests requirements-test.txt README.md CHANGELOG.md VALIDACAO.md
+git commit -m "Retornar TaquiLab Touch à versão 0.6.2"
+git push origin main
+```
+
+Acompanhe o workflow existente. A restauração inclui aplicativo, scripts e testes, não apenas `public/`. O service worker anterior tem outra versão de cache e pode ser recebido pelo mesmo processo de atualização. O banco e o schema dos desenhos permanecem compatíveis, inclusive para traços aceitos na 0.7. Nenhum banco deve ser apagado.
 
 ## Arquivos modificados
 

@@ -39,7 +39,17 @@ class ReferenceTests(unittest.TestCase):
                 result = page.evaluate("""async()=>{
                   const original=createOriginalTouch04(SC_CELLS);
                   const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
-                  let bitmaps=0;
+                  // Compare the visible result through identical canvas readback paths.
+                  // WebKit may premultiply a cached canvas after it is used on screen;
+                  // direct getImageData on that backing and a fresh putImageData backing
+                  // can round RGB differently although drawImage renders the same pixels.
+                  // https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/putImageData#data_loss_due_to_browser_optimization
+                  const renderedPixels=bitmap=>{
+                    const surface=document.createElement('canvas');surface.width=bitmap.width;surface.height=bitmap.height;
+                    const context=surface.getContext('2d',{willReadFrequently:true});context.drawImage(bitmap,0,0);
+                    return context.getImageData(0,0,surface.width,surface.height).data;
+                  };
+                  let bitmaps=0,readbackDifferences=0;
                   for(const cell of SC_CELLS){
                     const a=ghostImageForCell(cell),b=original.ghostImageForCell(cell);
                     await Promise.all([a.decode(),b.decode()]);
@@ -48,9 +58,15 @@ class ReferenceTests(unittest.TestCase):
                     for(const trim of [true,false]){
                       const actual=makeInkGuide(cell,trim),expected=original.makeInkGuide(cell,trim);
                       if(actual.width!==cell[5]||actual.height!==cell[6])throw Error('O recorte mudou de tamanho');
-                      const x=actual.getContext('2d').getImageData(0,0,actual.width,actual.height).data;
-                      const y=expected.getContext('2d').getImageData(0,0,expected.width,expected.height).data;
-                      if(!same(x,y))throw Error('Pixels diferentes do APK: '+cell[0]+' / '+trim);
+                      const rawActual=actual.getContext('2d').getImageData(0,0,actual.width,actual.height).data;
+                      const rawExpected=expected.getContext('2d').getImageData(0,0,expected.width,expected.height).data;
+                      if(!same(rawActual,rawExpected))readbackDifferences++;
+                      const x=renderedPixels(actual),y=renderedPixels(expected);
+                      if(!same(x,y)){
+                        const differences=[];
+                        for(let i=0;i<x.length&&differences.length<8;i++)if(x[i]!==y[i])differences.push([i,x[i],y[i]]);
+                        throw Error('Pixels renderizados diferentes do APK: '+cell[0]+' / '+trim+' / '+JSON.stringify(differences));
+                      }
                       bitmaps++;
                     }
                   }
@@ -96,8 +112,11 @@ class ReferenceTests(unittest.TestCase):
                     canvasPointerUp({...ev(0,0),type});await flushSave();
                     if(TouchStore.stable(project.guide)!==position)throw Error('Toque interrompido deslocou a foto');
                   }
-                  return {bitmaps,compositions,operations:9,cancelledPointers:2,stage:[STAGE.w,STAGE.h]};
+                  return {bitmaps,compositions,operations:9,cancelledPointers:2,stage:[STAGE.w,STAGE.h],readbackDifferences};
                 }""")
+                readback_differences = result.pop('readbackDifferences')
+                if readback_differences:
+                    print(f'{profile}: {readback_differences} raw canvas readbacks differed; every rendered pixel matched the original.')
                 self.assertEqual(result, {'bitmaps': 1542, 'compositions': 10, 'operations': 9, 'cancelledPointers': 2, 'stage': [600, 440]})
             finally:
                 context.close()
